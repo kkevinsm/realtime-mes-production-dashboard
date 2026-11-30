@@ -43,6 +43,9 @@ else if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCOR
 
 var app = builder.Build();
 
+// Ensure database tables & initial dummy data exist (auto-init for cloud/Railway)
+CentralizedDashboard.Services.DatabaseInitializer.EnsureInitialized(app.Configuration);
+
 // Initialize ShiftConfigService (load shifts from database)
 using (var scope = app.Services.CreateScope())
 {

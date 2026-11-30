@@ -1,0 +1,146 @@
+@page "/auto-bellow"
+@rendermode InteractiveServer
+@using CentralizedDashboard.Services
+@using CentralizedDashboard.Models
+@inject ShiftConfigService ShiftConfig
+@inject MesinService MesinService
+
+
+<link rel="stylesheet" href="auto-bellow.css" />
+
+<div class="auto-bellow-page sidebar-collapsed">
+    <div class="auto-bellow-overlay">
+        <!-- Kartu Info Kiri Atas -->
+        <div class="auto-bellow-info-card">
+            <h1 class="auto-bellow-title">AUTO BELLOW</h1>
+            <h1 class="auto-bellow-title">MACHINE</h1>
+            <h2 class="auto-bellow-subtitle">UNIT DETECTION SYSTEM (NG/OK)</h2>
+
+            <div class="auto-bellow-badges-row">
+                <div class="auto-bellow-badge large">
+                    @_now.ToString("dddd", System.Globalization.CultureInfo.GetCultureInfo("id-ID"))
+                </div>
+                <div class="auto-bellow-badge large">
+                    SHIFT @ShiftConfig.GetCurrentShiftDisplay().Replace("S", "")
+                </div>
+            </div>
+
+            <div class="auto-bellow-badges-row">
+                <div class="auto-bellow-badge small">
+                    @_now.ToString("dd/MM/yyyy")
+                </div>
+                <div class="auto-bellow-badge small">
+                    @_now.ToString("HH:mm:ss")
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Kanan (Servo + Summary) -->
+        <div class="auto-bellow-right-panel">
+            <div class="auto-bellow-section">
+                <h3 class="auto-bellow-section-title">Centering Servo</h3>
+                <div class="auto-bellow-metrics-row">
+                    <div class="auto-bellow-metric-card">
+                        <div class="metric-label">DROOP PULSE</div>
+                        <div class="metric-value">@(_latestRecord?.s1_droop_peak.ToString() ?? "-")</div>
+                    </div>
+                    <div class="auto-bellow-metric-card">
+                        <div class="metric-label">PROFILE TORQUE</div>
+                        <div class="metric-value">@(_latestRecord?.s1_torque_peak.ToString() ?? "-")</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="auto-bellow-section">
+                <h3 class="auto-bellow-section-title">Gripper Servo</h3>
+                <div class="auto-bellow-metrics-row">
+                    <div class="auto-bellow-metric-card">
+                        <div class="metric-label">DROOP PULSE</div>
+                        <div class="metric-value">@(_latestRecord?.s2_droop_peak.ToString() ?? "-")</div>
+                    </div>
+                    <div class="auto-bellow-metric-card">
+                        <div class="metric-label">PROFILE TORQUE</div>
+                        <div class="metric-value">@(_latestRecord?.s2_torque_peak.ToString() ?? "-")</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="auto-bellow-section summary">
+                <h3 class="auto-bellow-section-title">Summary</h3>
+                <div class="auto-bellow-summary-grid">
+                    <div class="auto-bellow-summary-card">
+                        <div class="summary-label">NG/OK</div>
+                        <div class="summary-value @GetJudgementClass()">
+                            @GetJudgementText()
+                        </div>
+                    </div>
+                    <div class="auto-bellow-summary-card">
+                        <div class="summary-label">CYCLE TIME</div>
+                        <div class="summary-value">@(_latestRecord?.cycle_time.ToString("0.0") ?? "-")</div>
+                        <div class="summary-unit">sec</div>
+                    </div>
+                    <div class="auto-bellow-summary-card wide">
+                        <div class="summary-label">ANOMALY SCORE</div>
+                        <div class="summary-value">@(_latestRecord?.anomaly_score.ToString("0.00") ?? "-")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Logo SHARP kiri bawah -->
+        <div class="auto-bellow-footer-logo">
+            <img src="images/sharp-pe-logo.svg" alt="SHARP Logo" />
+        </div>
+    </div>
+</div>
+
+@code {
+    private System.Timers.Timer? _timer;
+    private DateTime _now = DateTime.Now;
+    private AutoBellowRecord? _latestRecord;
+
+    protected override void OnInitialized()
+    {
+        LoadLatestRecord();
+
+        _timer = new System.Timers.Timer(1000);
+        _timer.Elapsed += async (_, __) =>
+        {
+            _now = DateTime.Now;
+
+            // Opsional: refresh data mesin setiap beberapa detik, misal tiap 5 detik
+            if (DateTime.Now.Second % 5 == 0)
+            {
+                LoadLatestRecord();
+            }
+
+            await InvokeAsync(StateHasChanged);
+        };
+        _timer.AutoReset = true;
+        _timer.Enabled = true;
+    }
+
+    private void LoadLatestRecord()
+    {
+        _latestRecord = MesinService.GetLatestAutoBellowRecord();
+    }
+
+    private string GetJudgementText()
+    {
+        if (_latestRecord == null || string.IsNullOrWhiteSpace(_latestRecord.judgement))
+            return "-";
+
+        return _latestRecord.judgement.Trim();
+    }
+
+    private string GetJudgementClass()
+    {
+        var j = _latestRecord?.judgement?.Trim().ToUpperInvariant();
+        return j == "OK" ? "status-ok" : "status-ng";
+    }
+
+    public void Dispose()
+    {
+        _timer?.Dispose();
+    }
+}

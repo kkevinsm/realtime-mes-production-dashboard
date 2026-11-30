@@ -1,0 +1,1566 @@
+﻿@page "/"
+@implements IDisposable
+@rendermode InteractiveServer
+@using CentralizedDashboard.Models
+@using CentralizedDashboard.Services
+@inject MesinService ServiceKita
+@inject ShiftConfigService ShiftConfig 
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>Monitoring Dashboard</PageTitle>
+
+<link rel="stylesheet" href="home-responsive.css" />
+<link rel="stylesheet" href="dashboard-carousel.css" />
+
+<!-- Carousel Navigation -->
+<button class="carousel-nav prev @(sidebarExpanded ? "sidebar-expanded" : "")" @onclick="PreviousPage" disabled="@(currentPage == 0)">
+    ‹
+</button>
+<button class="carousel-nav next" @onclick="NextPage" disabled="@(currentPage == 2)">
+    ›
+</button>
+
+<!-- Page Indicators -->
+<div class="carousel-indicators @(sidebarExpanded ? "sidebar-expanded" : "")">
+    <div class="carousel-indicator @(currentPage == 0 ? "active" : "")" @onclick="() => GoToPage(0)"></div>
+    <div class="carousel-indicator @(currentPage == 1 ? "active" : "")" @onclick="() => GoToPage(1)"></div>
+    <div class="carousel-indicator @(currentPage == 2 ? "active" : "")" @onclick="() => GoToPage(2)"></div>
+</div>
+
+<div class="dashboard-carousel @(sidebarExpanded ? "sidebar-expanded" : "")"
+     @onpointerdown="OnPointerDown"
+     @onpointermove="OnPointerMove"
+     @onpointerup="OnPointerUp"
+     @onpointercancel="OnPointerUp">
+    <div class="carousel-container" style="transform: translateX(-@((currentPage * 100).ToString(System.Globalization.CultureInfo.InvariantCulture))%);">
+        
+        <!-- PAGE 1: Card Dashboard -->
+        <div class="carousel-page">
+            <div class="container-fluid mt-3 position-relative" style="min-height: 100vh;">
+                <div class="d-flex justify-content-between align-items-start mb-4">
+            <div>
+                <h1 class="text-primary fw-bold mb-0">CENTRALIZED</h1>
+                <h1 class="text-primary fw-bold">MONITORING SYSTEM</h1>
+                <p class="text-muted mb-0" style="font-size: 1.4rem;">WASHING MACHINE DIVISION</p>
+            </div>
+        <div class="text-end">
+            <div class="d-inline-block">
+                <div class="mb-1 d-flex align-items-center">
+                    <span class="badge bg-primary p-2 fs-6 me-2">
+                        Shift: <strong>@currentShift.Replace("S", "")</strong>
+                    </span>
+                    <span class="badge bg-primary text-light border p-2 fs-6">
+                        🕒 @DateTime.Now.ToString("HH:mm:ss")
+                    </span>
+                </div>
+                <div class="badge bg-primary text-light border p-2 fs-6 d-block mb-1">
+                    @DateTime.Now.ToString("dddd", System.Globalization.CultureInfo.GetCultureInfo("id-ID"))
+                </div>
+                <div class="badge bg-primary text-light border p-2 fs-6 d-block">
+                    📅 @DateTime.Now.ToString("dd/MM/yyyy")
+                </div>
+                
+                <!-- Dropdown Line Selector -->
+                <div class="mt-2">
+                    <select class="form-select form-select-sm" @onchange="OnLineChanged" style="font-size: 0.875rem;">
+                        <option value="A" selected="@(selectedLine == "A")">Line A</option>
+                        <option value="B" selected="@(selectedLine == "B")">Line B</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (logs == null)
+    {
+        <div class="alert alert-info">
+            <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+            Menghubungkan ke Database...
+        </div>
+    }
+    else
+    {
+        <!-- PROCESS STOP Section -->
+        <h2 class="text-primary fw-bold mb-3" style="font-size: 1.5rem;">PROCESS STOP</h2>
+        <div class="row g-3 mb-5">
+            @{
+                var processIndex = 1;
+            }
+            @foreach (var processName in processStopNames)
+            {
+                var mesin = $"{currentShift} - {processName}";
+                var data = logs.FirstOrDefault(x => x.nama_mesin_proses == mesin);
+                var isDataFresh = false;
+                if (data != null)
+                {
+                    var timeDifference = DateTime.Now - data.waktu;
+                    isDataFresh = timeDifference.TotalSeconds <= 5;
+                }
+                
+                var timer = (data?.data_timer ?? 0);
+                if (!isDataFresh)
+                {
+                    timer = 0;
+                }
+                
+                var isError = timer > 0 && isDataFresh;
+                
+                <div class="col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
+                    <div class="card h-100 shadow-sm border-0 @(isError ? "border-danger border-2" : "")"
+                         @onclick="() => OnMachineCardClicked(processName)">
+                        <div class="card-body p-3">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="card-title fw-bold text-dark mb-0" style="font-size: 0.9rem; line-height: 1.3;">
+                                    @processIndex. @processName
+                                </h6>
+                                @if (isError)
+                                {
+                                    <span class="badge bg-danger">⚠️</span>
+                                }
+                                else
+                                {
+                                    <span>✅</span>
+                                }
+                            </div>
+                            
+                            <!-- Shift Badge -->
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <small class="text-muted">Shift:</small>
+                                <span class="badge bg-primary" style="font-size: 0.75rem; padding: 4px 14px;">
+                                    @currentShift.Replace("S", "")
+                                </span>
+                            </div>
+                            
+                            <!-- Timer Section -->
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted">Timer:</small>
+                                <span class="badge bg-secondary font-monospace" style="font-size: 0.75rem; padding: 4px 10px;">
+                                    @FormatTimer(timer)
+                                </span>
+                            </div>
+                            
+                            <!-- Progress Bar -->
+                            <div class="mt-3">
+                                <div class="progress" style="height: 6px; border-radius: 3px;">
+                                    <div class="progress-bar @(isError ? "bg-danger" : "bg-success")" 
+                                         role="progressbar" 
+                                         style="width: 100%; border-radius: 3px;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                processIndex++;
+            }
+        </div>
+
+        <!-- MACHINE ERROR Section -->
+        <h2 class="text-primary fw-bold mb-3" style="font-size: 1.5rem;">MACHINE ERROR</h2>
+        <div class="row g-3">
+            @{
+                var machineIndex = 1;
+            }
+            @foreach (var machineName in machineStopNames)
+            {
+                var mesin = $"{currentShift} - {machineName}";
+                var data = logs.FirstOrDefault(x => x.nama_mesin_proses == mesin);
+                var isDataFresh = false;
+                if (data != null)
+                {
+                    var timeDifference = DateTime.Now - data.waktu;
+                    isDataFresh = timeDifference.TotalSeconds <= 5;
+                }
+                
+                var timer = (data?.data_timer ?? 0);
+                if (!isDataFresh)
+                {
+                    timer = 0;
+                }
+                
+                var isError = timer > 0 && isDataFresh;
+                var isManual = IsProcessManual(machineName, selectedLine);
+                
+                <div class="col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
+                    <div class="card h-100 shadow-sm border-0 @(isManual ? "border-warning border-2" : isError ? "border-danger border-2" : "")"
+                         @onclick="() => OnMachineCardClicked(machineName)">
+                        <div class="card-body p-3">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6 class="card-title fw-bold text-dark mb-0" style="font-size: 0.9rem; line-height: 1.3;">
+                                    @machineIndex. @machineName
+                                </h6>
+                                @if (isManual)
+                                {
+                                    <span class="badge bg-warning">🔧</span>
+                                }
+                                else if (isError)
+                                {
+                                    <span class="badge bg-danger">⚠️</span>
+                                }
+                                else
+                                {
+                                    <span>✅</span>
+                                }
+                            </div>
+                            
+                            <!-- Shift Badge -->
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <small class="text-muted">Shift:</small>
+                                <span class="badge bg-primary" style="font-size: 0.75rem; padding: 4px 14px;">
+                                    @currentShift.Replace("S", "")
+                                </span>
+                            </div>
+                            
+                            <!-- Timer Section -->
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted">Timer:</small>
+                                <span class="badge bg-secondary font-monospace" style="font-size: 0.75rem; padding: 4px 10px;">
+                                    @FormatTimer(timer)
+                                </span>
+                            </div>
+                            
+                            <!-- Progress Bar -->
+                            <div class="mt-3">
+                                <div class="progress" style="height: 6px; border-radius: 3px;">
+                                    <div class="progress-bar @(isError ? "bg-danger" : "bg-success")" 
+                                         role="progressbar" 
+                                         style="width: 100%; border-radius: 3px;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                machineIndex++;
+            }
+        </div>
+        
+        <!-- Logo SHARP di bawah -->
+        <div class="mt-4 mb-3">
+            <img src="images/sharp-pe-logo.svg" alt="SHARP Logo" style="width: 264px; height: auto;" />
+        </div>
+        
+        <!-- Footer -->
+        <footer class="mt-3 mb-3">
+            <a href="https://www.its.ac.id/teo/id/departemen-teknik-elektro-otomasi/" target="_blank" rel="noopener noreferrer" style="text-decoration: none; color: #6c757d; transition: color 0.3s ease; font-family: 'Inter', sans-serif;" onmouseover="this.style.color='#0d6efd'" onmouseout="this.style.color='#6c757d'">
+                © DTEO - ITS
+            </a>
+        </footer>
+    }
+            </div>
+        </div>
+        
+        <!-- PAGE 2: Production Line View -->
+        <div class="carousel-page">
+            <!-- Production Line Container - Full Page -->
+                <div class="production-line-container">
+                    
+                    <!-- Content Wrapper with Fixed Aspect Ratio -->
+                    <div class="production-content-wrapper">
+                    
+                    <!-- Header Left Top -->
+                    <div class="production-header-left-top" style="position: absolute; z-index: 500;">
+                        <h1 class="production-main-title">CENTRALIZED</h1>
+                        <h1 class="production-main-title">MONITORING SYSTEM</h1>
+                        <p class="production-main-subtitle">WASHING MACHINE DIVISION</p>
+                        
+                        <div class="production-info-badges">
+                            <div class="info-row">
+                                <span class="info-badge day">@DateTime.Now.ToString("dddd", System.Globalization.CultureInfo.GetCultureInfo("id-ID"))</span>
+                                <span class="info-badge shift">SHIFT @currentShift.Replace("S", "")</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-badge date">@DateTime.Now.ToString("dd/MM/yyyy")</span>
+                                <span class="info-badge time">@DateTime.Now.ToString("HH:mm:ss")</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Legend -->
+                        <div class="production-header-legend">
+                            <div class="header-legend-item">
+                                <div class="header-legend-dot normal"></div>
+                                <span>Normal Condition</span>
+                            </div>
+                            <div class="header-legend-item">
+                                <div class="header-legend-dot error"></div>
+                                <span>Trouble Condition</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="production-line-overlay"></div>
+        
+                    
+                    <!-- LINE A Indicators (Bottom) with Labels -->
+                    @{
+                        var lineAProcesses = GetLineAProcesses();
+                        var lineAIndex = 0;
+                    }
+                    @foreach (var process in lineAProcesses)
+                    {
+                        var position = GetLineAPosition(lineAIndex);
+                        var isError = IsProcessError(process, "A");
+                        var isManual = IsProcessManual(process, "A");
+                        var timerDisplay = GetTimerForProcess(process, "A");
+                        
+                        <div class="process-point-wrapper" style="top: @position.top; left: @position.left;">
+                            <div class="process-indicator-dot @(isManual ? "manual" : isError ? "error" : "normal")"></div>
+                            
+                            <!-- Label for NORMAL (show on hover) -->
+                            @if (!isError && !isManual)
+                            {
+                                <div class="process-label-tag normal-tag">
+                                    <span class="label-text">@process</span>
+                                </div>
+                            }
+                            
+                            <!-- Label for MANUAL MODE (always visible) -->
+                            @if (isManual)
+                            {
+                                <div class="process-label-tag manual-tag">
+                                    <span class="label-timer">MANUAL MODE</span>
+                                </div>
+                            }
+                            
+                            <!-- Label for ERROR (always visible) -->
+                            @if (isError && !isManual)
+                            {
+                                <div class="process-label-tag error-tag">
+                                    <span class="label-text">@process</span>
+                                    <span class="label-timer">@timerDisplay</span>
+                                </div>
+                            }
+                        </div>
+                        lineAIndex++;
+                    }
+                    
+                    <!-- LINE B Indicators (Top) with Labels -->
+                    @{
+                        var lineBProcesses = GetLineBProcesses();
+                        var lineBIndex = 0;
+                    }
+                    @foreach (var process in lineBProcesses)
+                    {
+                        // Skip FA Stop for Line B (hide indicator completely)
+                        if (process == "FA Stop")
+                        {
+                            lineBIndex++;
+                            continue;
+                        }
+                        
+                        var position = GetLineBPosition(lineBIndex);
+                        var isError = IsProcessError(process, "B");
+                        var isManual = IsProcessManual(process, "B");
+                        var timerDisplay = GetTimerForProcess(process, "B");
+
+                        <div class="process-point-wrapper" style="top: @position.top; left: @position.left;" @onclick='() => OnProcessClicked(process, "B")'>
+                            <div class="process-indicator-dot @(isManual ? "manual" : isError ? "error" : "normal")"></div>
+                            
+                            <!-- Label for NORMAL (show on hover) - opens to LEFT -->
+                            @if (!isError && !isManual)
+                            {
+                                <div class="process-label-tag normal-tag line-b-label">
+                                    <span class="label-text">@process</span>
+                                </div>
+                            }
+                            
+                            <!-- Label for MANUAL MODE (always visible) - opens to LEFT -->
+                            @if (isManual)
+                            {
+                                <div class="process-label-tag manual-tag line-b-label">
+                                    <span class="label-timer">MANUAL MODE</span>
+                                </div>
+                            }
+                            
+                            <!-- Label for ERROR (always visible) - opens to LEFT -->
+                            @if (isError && !isManual)
+                            {
+                                <div class="process-label-tag error-tag line-b-label">
+                                    <span class="label-text">@process</span>
+                                    <span class="label-timer">@timerDisplay</span>
+                                </div>
+                            }
+                        </div>
+                        lineBIndex++;
+                    }
+                    
+                    <!-- Summary Cards Container (RIGHT SIDE) -->
+                    <div style="position: absolute; top: 20px; right: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 15px; max-width: 450px;">
+                        
+                        <!-- LINE A Summary Cards -->
+                        <div class="line-summary-container line-a-summary" style="position: relative; top: 0; right: 0;">
+                            <div class="line-title-label">LINE A</div>
+                            <div class="line-model-label">@modelLineA</div>
+                            
+                            <!-- Counter Card (Full Width) -->
+                            <div class="summary-card-counter" style="margin-bottom: 12px;">
+                                <div class="counter-value">@GetLineCounter("A")</div>
+                                <div class="counter-badge">Unit</div>
+                            </div>
+                            
+                            <!-- Target Plan & Difference Cards (Side by Side) -->
+                            <div class="summary-cards-row" style="margin-bottom: 12px;">
+                                <div class="summary-card-plan">
+                                    <div class="plan-label">TARGET PLAN</div>
+                                    <div class="plan-value">@GetTargetPlan("A")</div>
+                                    <div class="plan-badge">Unit</div>
+                                </div>
+                                <div class="summary-card-difference">
+                                    <div class="difference-label">DIFFERENCE</div>
+                                    <div class="difference-value">@GetDifference("A")</div>
+                                    <div class="difference-badge">Unit</div>
+                                </div>
+                            </div>
+                            
+                            <!-- Process Stop & Machine Stop Cards -->
+                            <div class="summary-cards-row">
+                                <div class="summary-card-new process-stop">
+                                    <div class="summary-card-label">PROCESS STOP</div>
+                                    <div class="summary-card-number">@GetProcessStopTimeValue("A")</div>
+                                    <div class="summary-card-badge">@GetProcessStopTimeUnit("A")</div>
+                                </div>
+                                <div class="summary-card-new machine-stop">
+                                    <div class="summary-card-label">MACHINE STOP</div>
+                                    <div class="summary-card-number">@GetMachineStopTimeValue("A")</div>
+                                    <div class="summary-card-badge">@GetMachineStopTimeUnit("A")</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- LINE B Summary Cards -->
+                        <div class="line-summary-container line-b-summary" style="position: relative; top: 0; right: 0;">
+                            <div class="line-title-label">LINE B</div>
+                            <div class="line-model-label">@modelLineB</div>
+                            
+                            <!-- Counter Card (Full Width) -->
+                            <div class="summary-card-counter" style="margin-bottom: 12px;">
+                                <div class="counter-value">@GetLineCounter("B")</div>
+                                <div class="counter-badge">Unit</div>
+                            </div>
+                            
+                            <!-- Target Plan & Difference Cards (Side by Side) -->
+                            <div class="summary-cards-row" style="margin-bottom: 12px;">
+                                <div class="summary-card-plan">
+                                    <div class="plan-label">TARGET PLAN</div>
+                                    <div class="plan-value">@GetTargetPlan("B")</div>
+                                    <div class="plan-badge">Unit</div>
+                                </div>
+                                <div class="summary-card-difference">
+                                    <div class="difference-label">DIFFERENCE</div>
+                                    <div class="difference-value">@GetDifference("B")</div>
+                                    <div class="difference-badge">Unit</div>
+                                </div>
+                            </div>
+                            
+                            <!-- Process Stop & Machine Stop Cards -->
+                            <div class="summary-cards-row">
+                                <div class="summary-card-new process-stop">
+                                    <div class="summary-card-label">PROCESS STOP</div>
+                                    <div class="summary-card-number">@GetProcessStopTimeValue("B")</div>
+                                    <div class="summary-card-badge">@GetProcessStopTimeUnit("B")</div>
+                                </div>
+                                <div class="summary-card-new machine-stop">
+                                    <div class="summary-card-label">MACHINE STOP</div>
+                                    <div class="summary-card-number">@GetMachineStopTimeValue("B")</div>
+                                    <div class="summary-card-badge">@GetMachineStopTimeUnit("B")</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    
+                    <!-- Logo SHARP Bottom Left -->
+                    <div class="production-logo-container">
+                        <img src="images/sharp-pe-logo.svg" alt="SHARP Logo" class="sharp-logo-image" />
+                    </div>
+                    
+                    </div>
+                    <!-- End Content Wrapper -->
+                </div>
+        </div>
+        
+        <!-- PAGE 3: Summary Dashboard with Dark/Light Mode -->
+        <div class="carousel-page">
+            <div class="summary-dashboard-container @(isDarkMode ? "dark-mode" : "light-mode")">
+                
+                <!-- Main Content Grid -->
+                <div class="page3-main-grid">
+                    
+                    <!-- LINE A Section -->
+                    <div class="page3-line-section">
+                        <div class="line-section-header">
+                            <h2 class="line-section-title">COUNTER LINE A</h2>
+                            <p class="line-section-model">@modelLineA</p>
+                        </div>
+                        
+                        <!-- Counter Card (Real-time from Database) -->
+                        <div class="page3-card page3-counter-card">
+                            <div class="page3-counter-value">@GetLineCounter("A")</div>
+                            <div class="page3-counter-badge">Unit</div>
+                        </div>
+                        
+                        <!-- Target Plan & Difference (Real-time from Database) -->
+                        <div class="page3-cards-row">
+                            <div class="page3-card page3-small-card">
+                                <div class="page3-card-label">TARGET PLAN</div>
+                                <div class="page3-card-value">@GetTargetPlan("A")</div>
+                                <div class="page3-card-badge">Unit</div>
+                            </div>
+                            <div class="page3-card page3-small-card">
+                                <div class="page3-card-label">DIFFERENCE</div>
+                                <div class="page3-card-value">@GetDifference("A")</div>
+                                <div class="page3-card-badge">Unit</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Process Stop & Machine Stop Row -->
+                        <div class="page3-cards-row">
+                            <div class="page3-card page3-small-card">
+                                <div class="page3-card-label">PROCESS STOP</div>
+                                <div class="page3-card-value">@GetProcessStopTimeValue("A")</div>
+                                <div class="page3-card-badge">@GetProcessStopTimeUnit("A")</div>
+                            </div>
+                            <div class="page3-card page3-small-card">
+                                <div class="page3-card-label">MACHINE STOP</div>
+                                <div class="page3-card-value">@GetMachineStopTimeValue("A")</div>
+                                <div class="page3-card-badge">@GetMachineStopTimeUnit("A")</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- LINE B Section -->
+                    <div class="page3-line-section">
+                        <div class="line-section-header">
+                            <h2 class="line-section-title">COUNTER LINE B</h2>
+                            <p class="line-section-model">@modelLineB</p>
+                        </div>
+                        
+                        <!-- Counter Card -->
+                        <div class="page3-card page3-counter-card">
+                            <div class="page3-counter-value">@GetLineCounter("B")</div>
+                            <div class="page3-counter-badge">Unit</div>
+                        </div>
+                        
+                        <!-- Target Plan & Difference Row -->
+                        <div class="page3-cards-row">
+                            <div class="page3-card page3-small-card">
+                                <div class="page3-card-label">TARGET PLAN</div>
+                                <div class="page3-card-value">@GetTargetPlan("B")</div>
+                                <div class="page3-card-badge">Unit</div>
+                            </div>
+                            <div class="page3-card page3-small-card">
+                                <div class="page3-card-label">DIFFERENCE</div>
+                                <div class="page3-card-value">@GetDifference("B")</div>
+                                <div class="page3-card-badge">Unit</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Process Stop & Machine Stop Row -->
+                        <div class="page3-cards-row">
+                            <div class="page3-card page3-small-card">
+                                <div class="page3-card-label">PROCESS STOP</div>
+                                <div class="page3-card-value">@GetProcessStopTimeValue("B")</div>
+                                <div class="page3-card-badge">@GetProcessStopTimeUnit("B")</div>
+                            </div>
+                            <div class="page3-card page3-small-card">
+                                <div class="page3-card-label">MACHINE STOP</div>
+                                <div class="page3-card-value">@GetMachineStopTimeValue("B")</div>
+                                <div class="page3-card-badge">@GetMachineStopTimeUnit("B")</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+                
+                <!-- Dark/Light Mode Toggle Button -->
+                <button class="theme-toggle-btn" @onclick="ToggleTheme">
+                    <span class="sun-icon">☀️</span>
+                    <span class="moon-icon">🌙</span>
+                </button>
+                
+                <!-- Logo -->
+                <div class="summary-logo">
+                    <img src="images/sharp-pe-logo.svg" alt="SHARP Logo" />
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<ErrorLog>? logs;
+    private List<ErrorLog>? logsLineA; // Cache for Line A (always load from centralized_logs)
+    private List<ErrorLog>? logsLineB; // Cache for Line B (always load from centralized_logs_b)
+    private System.Threading.Timer? timer;
+    private string currentShift = "S1";
+    private int currentPage = 0;
+    private bool sidebarExpanded = false;
+    private string modelLineA = "-"; // Default value
+    private string modelLineB = "-"; // Default value
+    private bool isDarkMode = false; // Dark/Light mode for Page 3
+    private string selectedLine = "A"; // Line selector for Page 1
+    private CounterOutput? counterLineA; // Counter data for Line A
+    private CounterOutput? counterLineB; // Counter data for Line B
+    private int lastCounterIdA = -1; // Track last counter ID for Line A
+    private int lastCounterIdB = -1; // Track last counter ID for Line B
+    private Difference? differenceLineA; // Difference data for Line A
+    private Difference? differenceLineB; // Difference data for Line B
+    private int lastDifferenceIdA = -1; // Track last difference ID for Line A
+    private int lastDifferenceIdB = -1; // Track last difference ID for Line B
+    private TargetPlan? targetPlanLineA; // Target plan data for Line A
+    private TargetPlan? targetPlanLineB; // Target plan data for Line B
+    private int lastTargetPlanIdA = -1; // Track last target plan ID for Line A
+    private int lastTargetPlanIdB = -1; // Track last target plan ID for Line B
+    private ManualStatus? manualStatusLineA; // Manual status for Auto Bellow Line A
+    private int lastManualStatusIdA = -1; // Track last manual status ID for Line A
+    private ManualStatus? manualStatusLineB; // Manual status for Auto Bellow Line B
+    private int lastManualStatusIdB = -1; // Track last manual status ID for Line B
+    
+    // Auto-reload configuration (error recovery only)
+    private DateTime lastSuccessfulDataLoad = DateTime.Now;
+    private const int DATA_TIMEOUT_SECONDS = 10; // Timeout jika data tidak update
+    
+    private List<string> processStopNames = new List<string>
+    {
+        "Base to Tub Stop",
+        "Flange Screw Stop",
+        "Wiring Stop",
+        "Visual Instructional Stop",
+        "FA Stop",
+        "Feed Water Stop",
+        "Inspection Room Stop",
+        "Back Cover Stop",
+        "Waranty Stop",
+        "Bottom Pad Stop",
+        "Packing Stop",
+        "Finish Packing Stop"
+    };
+    
+    private List<string> machineStopNames = new List<string>
+    {
+        "Auto Bellow Error",
+        "Turn Machine Error",
+        "Half Transfer Error",
+        "Auto Water Error",
+        "I/W Test Error",
+        "Washing Perform Test Error",
+        "Dehydration Test Error",
+        "Transfer Packing Error",
+        "Auto Folding Error",
+        "Straping #1 Error",
+        "Straping #2 Error",
+        "Lifter Error"
+    };
+    
+    private List<string> mesinNames = new List<string>
+    {
+        "Auto Bellow Error",
+        "Base to Tub Stop",
+        "Turn Machine Error",
+        "Flange Screw Stop",
+        "Wiring Stop",
+        "Half Transfer Error",
+        "Visual Instructional Stop",
+        "Auto Water Error",
+        "I/W Test Error",
+        "FA Stop",
+        "Washing Perform Test Error",
+        "Feed Water Stop",
+        "Inspection Room Stop",
+        "Dehydration Test Error",
+        "Back Cover Stop",
+        "Waranty Stop",
+        "Transfer Packing Error",
+        "Bottom Pad Stop",
+        "Packing Stop",
+        "Finish Packing Stop",
+        "Auto Folding Error",
+        "Straping #1 Error",
+        "Straping #2 Error",
+        "Lifter Error"
+    };
+    
+    private List<string> mesinList => mesinNames.Select(name => $"{currentShift} - {name}").ToList();
+
+    // Carousel Navigation
+    private void NextPage()
+    {
+        if (currentPage < 2) currentPage++;
+    }
+
+    private void PreviousPage()
+    {
+        if (currentPage > 0) currentPage--;
+    }
+
+    private void GoToPage(int page)
+    {
+        currentPage = page;
+    }
+    
+    // Toggle Dark/Light Mode for Page 3
+    private void ToggleTheme()
+    {
+        isDarkMode = !isDarkMode;
+    }
+    
+    // Line selector change handler for Page 1
+    private void OnLineChanged(ChangeEventArgs e)
+    {
+        selectedLine = e.Value?.ToString() ?? "A";
+    }
+
+    // Line A Processes (sama dengan urutan mesinNames)
+    private List<string> GetLineAProcesses()
+    {
+        return mesinNames;
+    }
+
+    // Line B Processes (sama dengan Line A untuk dummy)
+    private List<string> GetLineBProcesses()
+    {
+        // Return same processes as Line A for dummy data
+        return mesinNames;
+    }
+
+    // Posisi indikator untuk Line A (bottom line) - MENGGUNAKAN PERSENTASE
+    private (string top, string left) GetLineAPosition(int index)
+    {
+        // LINE A: Bottom line - dari kiri ke kanan mengikuti conveyor
+        // Menggunakan persentase agar responsive di semua ukuran layar
+        // Base resolution: 1920x1080 untuk kalkulasi persentase
+        string[] leftPositions = new string[] {
+            "70.8%",    // 0: Auto Bellow Error (1145/1920)
+            "68.2%",    // 1: Base to Tub Stop (1103/1920)
+            "65.75%",    // 2: Turn Machine Error (1063/1920)
+            "64.1%",    // 3: Flange Screw Stop (1039.5/1920)
+            "61.6%",    // 4: Wiring Stop (1181/1920)
+            "59.3%",    // 5: Half Transfer Error (1148/1920)
+            "57.7%",    // 6: Visual Instructional Stop (1118/1920)
+            "55.9%",    // 7: Auto Water Error (1075/1920)
+            "54.3%",    // 8: I/W Test Error (1041/1920)
+            "52.85%",    // 9: FA Stop (1013/1920)
+            "51.1%",    // 10: Washing Perform Test Error (984/1920)
+            "49.8%",    // 11: Feed Water Stop (960/1920)
+            "48.45%",    // 12: Inspection Room Stop (931/1920)
+            "46.9%",    // 13: Dehidrasi Test Error (902/1920)
+            "44.65%",    // 14: Back Cover Stop (864/1920)
+            "42.9%",    // 15: Waranty Stop (835/1920)
+            "41.45%",    // 16: Transfer Packing Error (792/1920)
+            "39.9%",    // 17: Bottom Pad Stop (753/1920)
+            "38.2%",    // 18: Packing Stop (720/1920)
+            "36.4%",    // 19: Finish Packing Stop (691/1920)
+            "35.1%",    // 20: Auto Folding Error (667/1920)
+            "33.85%",    // 21: Straping #1 Error (641/1920)
+            "32.55%",    // 22: Straping #2 Error (619/1920)
+            "30.75%"     // 23: Lifter Error (595/1920)
+        };
+        
+        string[] topPositions = new string[] {
+            "12.55%",    // 0: Auto Bellow Error (116.75/1080)
+            "18.1%",    // 1: Base to Tub Stop (166.75/1080)
+            "23.1%",    // 2: Turn Machine Error (217/1080)
+            "26.2%",    // 3: Flange Screw Stop (245/1080)
+            "31.2%",    // 4: Wiring Stop (340/1080)
+            "35.6%",    // 5: Half Transfer Error (381/1080)
+            "38.6%",    // 6: Visual Instructional Stop (413/1080)
+            "42.5%",    // 7: Auto Water Error (459/1080)
+            "45.83%",    // 8: I/W Test Error (497/1080)
+            "49.2%",    // 9: FA Stop (529/1080)
+            "52.92%",    // 10: Washing Perform Test Error (562/1080)
+            "55.8%",    // 11: Feed Water Stop (591/1080)
+            "58.6%",    // 12: Inspection Room Stop (624/1080)
+            "61.5%",    // 13: Dehidrasi Test Error (659/1080)
+            "65.65%",    // 14: Back Cover Stop (702/1080)
+            "69.2%",    // 15: Waranty Stop (734/1080)
+            "72.0%",    // 16: Transfer Packing Error (778/1080)
+            "74.9%",    // 17: Bottom Pad Stop (815/1080)
+            "78.5%",    // 18: Packing Stop (848/1080)
+            "82%",    // 19: Finish Packing Stop (877/1080)
+            "84.8%",    // 20: Auto Folding Error (904/1080)
+            "87.4%",    // 21: Straping #1 Error (932/1080)
+            "90%",    // 22: Straping #2 Error (958/1080)
+            "93.55%"     // 23: Lifter Error (988/1080)
+        };
+        
+        if (index < leftPositions.Length)
+        {
+            return (topPositions[index], leftPositions[index]);
+        }
+        
+        return ("65%", "30%");
+    }
+
+    // Posisi indikator untuk Line B (top line) - DIAGONAL MIRING KE KIRI
+    private (string top, string left) GetLineBPosition(int index)
+    {
+        // LINE B: Diagonal dari kanan atas ke kiri bawah
+        // Menggunakan persentase agar responsive di semua ukuran layar
+        // DIGESER 40% KE KIRI, LALU +7% KE KANAN, HASIL: -33% dari original
+        // DINAIKKAN 8% KE ATAS dari posisi semula
+        string[] leftPositions = new string[] {
+            "56.4%",      // 0: Auto Bellow Error (52% + 7%)
+            "54.9%",    // 1: Base to Tub Stop (49.5% + 7%)
+            "53.1%",      // 2: Turn Machine Error (47% + 7%)
+            "51%",    // 3: Flange Screw Stop (44.5% + 7%)
+            "48.25%",      // 4: Wiring Stop (42% + 7%)
+            "46%",    // 5: Half Transfer Error (39.5% + 7%)
+            "44.35%",      // 6: Visual Instructional Stop (37% + 7%)
+            "42.25%",    // 7: Auto Water Error (34.5% + 7%)
+            "40.35%",      // 8: I/W Test Error (32% + 7%)
+            "39%",    // 9: FA Stop (29.5% + 7%)
+            "39%",      // 10: Washing Perform Test Error (27% + 7%)
+            "37.15%",    // 11: Feed Water Stop (24.5% + 7%)
+            "35.3%",      // 12: Inspection Room Stop (22% + 7%)
+            "33.2%",    // 13: Dehidrasi Test Error (19.5% + 7%)
+            "31.7%",      // 14: Back Cover Stop (17% + 7%)
+            "30.3%",    // 15: Waranty Stop (14.5% + 7%)
+            "28.6%",      // 16: Transfer Packing Error (12% + 7%)
+            "27%",    // 17: Bottom Pad Stop (9.5% + 7%)
+            "25.4%",      // 18: Packing Stop (7% + 7%)
+            "23.8%",    // 19: Finish Packing Stop (4.5% + 7%)
+            "22.5%",       // 20: Auto Folding Error (2% + 7%)
+            "21.2%",     // 21: Straping #1 Error (-0.5% + 7%)
+            "19.7%",       // 22: Straping #2 Error (-3% + 7%)
+            "18%"      // 23: Lifter Error (-5.5% + 7%)
+        };
+        
+        // Top positions untuk Line B - DINAIKKAN 8% KE ATAS
+        string[] topPositions = new string[] {
+            "3%",      // 0: Auto Bellow Error (6% - 8%)
+            "5.9%",       // 1: Base to Tub Stop (10% - 8%)
+            "9.5%",       // 2: Turn Machine Error (14% - 8%)
+            "13%",      // 3: Flange Screw Stop (18% - 8%)
+            "18%",      // 4: Wiring Stop (22% - 8%)
+            "22%",      // 5: Half Transfer Error (26% - 8%)
+            "25%",      // 6: Visual Instructional Stop (30% - 8%)
+            "29%",      // 7: Auto Water Error (34% - 8%)
+            "32.45%",      // 8: I/W Test Error (38% - 8%)
+            "35.1%",      // 9: FA Stop (42% - 8%)
+            "35.1%",      // 10: Washing Perform Test Error (46% - 8%)
+            "38.8%",      // 11: Feed Water Stop (50% - 8%)
+            "41.85%",      // 12: Inspection Room Stop (54% - 8%)
+            "45.8%",      // 13: Dehidrasi Test Error (58% - 8%)
+            "48.5%",      // 14: Back Cover Stop (62% - 8%)
+            "51.6%",      // 15: Waranty Stop (66% - 8%)
+            "54.7%",      // 16: Transfer Packing Error (70% - 8%)
+            "57.5%",      // 17: Bottom Pad Stop (74% - 8%)
+            "60.7%",      // 18: Packing Stop (78% - 8%)
+            "63.6%",      // 19: Finish Packing Stop (82% - 8%)
+            "66%",      // 20: Auto Folding Error (86% - 8%)
+            "69%",      // 21: Straping #1 Error (90% - 8%)
+            "72%",      // 22: Straping #2 Error (94% - 8%)
+            "74.7%"       // 23: Lifter Error (98% - 8%)
+        };
+        
+        if (index < leftPositions.Length)
+        {
+            return (topPositions[index], leftPositions[index]);
+        }
+        
+        return ("42%", "17%");
+    }
+
+    // Check if process has error
+    private bool IsProcessError(string processName, string line)
+    {
+        // Line B: Hide FA Stop indicator
+        if (line == "B" && processName == "FA Stop")
+        {
+            return false;
+        }
+        
+        // Get full process name with shift
+        var fullName = $"{currentShift} - {processName}";
+        
+        // Line A: Real data dari centralized_logs (use logsLineA cache)
+        if (line == "A")
+        {
+            var data = logsLineA?.FirstOrDefault(x => x.nama_mesin_proses == fullName);
+            
+            if (data == null) return false;
+            
+            var timeDifference = DateTime.Now - data.waktu;
+            var isDataFresh = timeDifference.TotalSeconds <= 5;
+            
+            return data.data_timer > 0 && isDataFresh;
+        }
+        
+        // Line B: Real data dari centralized_logs_b (use logsLineB cache)
+        var dataLineB = logsLineB?.FirstOrDefault(x => x.nama_mesin_proses == fullName);
+        
+        if (dataLineB == null) return false;
+        
+        var timeDifferenceB = DateTime.Now - dataLineB.waktu;
+        var isDataFreshB = timeDifferenceB.TotalSeconds <= 5;
+        
+        return dataLineB.data_timer > 0 && isDataFreshB;
+    }
+
+    // Check if process is in manual mode (only for Auto Bellow Error Line A)
+    private bool IsProcessManual(string processName, string line)
+    {
+        // Only check for Auto Bellow Error
+        if (processName != "Auto Bellow Error")
+        {
+            return false;
+        }
+        
+        // Check manual status from database based on line
+        if (line == "A")
+        {
+            if (manualStatusLineA != null)
+            {
+                var timeDifference = DateTime.Now - manualStatusLineA.updated_at;
+                var isDataFresh = timeDifference.TotalSeconds <= 60;
+                
+                return manualStatusLineA.is_manual_mode == 1 && isDataFresh;
+            }
+        }
+        else if (line == "B")
+        {
+            if (manualStatusLineB != null)
+            {
+                var timeDifference = DateTime.Now - manualStatusLineB.updated_at;
+                var isDataFresh = timeDifference.TotalSeconds <= 60;
+                
+                return manualStatusLineB.is_manual_mode == 1 && isDataFresh;
+            }
+        }
+        
+        return false;
+    }
+
+    // Get timer for process in error state
+    private string GetTimerForProcess(string processName, string line)
+    {
+        // Get full process name with shift
+        var fullName = $"{currentShift} - {processName}";
+        
+        // Line A: Real data dari centralized_logs (use logsLineA cache)
+        if (line == "A")
+        {
+            var data = logsLineA?.FirstOrDefault(x => x.nama_mesin_proses == fullName);
+            
+            if (data == null) return "";
+            
+            var timeDifference = DateTime.Now - data.waktu;
+            var isDataFresh = timeDifference.TotalSeconds <= 5;
+            
+            if (!isDataFresh || data.data_timer <= 0) return "";
+            
+            return FormatTimerShort(data.data_timer);
+        }
+        
+        // Line B: Real data dari centralized_logs_b (use logsLineB cache)
+        var dataLineB = logsLineB?.FirstOrDefault(x => x.nama_mesin_proses == fullName);
+        
+        if (dataLineB == null) return "";
+        
+        var timeDifferenceB = DateTime.Now - dataLineB.waktu;
+        var isDataFreshB = timeDifferenceB.TotalSeconds <= 5;
+        
+        if (!isDataFreshB || dataLineB.data_timer <= 0) return "";
+        
+        return FormatTimerShort(dataLineB.data_timer);
+    }
+
+    // Get timer display for process
+    private string GetTimerDisplay(string processName)
+    {
+        var fullName = $"{currentShift} - {processName}";
+        var data = logs?.FirstOrDefault(x => x.nama_mesin_proses == fullName);
+        
+        if (data == null) return "";
+        
+        var timeDifference = DateTime.Now - data.waktu;
+        var isDataFresh = timeDifference.TotalSeconds <= 5;
+        
+        if (!isDataFresh) return "";
+        
+        return $"{FormatTimerShort(data.data_timer)} - {processName}";
+    }
+
+    // Get Process Stop count (in minutes)
+    private int GetProcessStopCount(string line)
+    {
+        if (logs == null) return 0;
+        
+        int totalSeconds = 0;
+        foreach (var process in processStopNames)
+        {
+            var fullName = $"{currentShift} - {process}";
+            var data = logs.FirstOrDefault(x => x.nama_mesin_proses == fullName);
+            
+            if (data != null)
+            {
+                var timeDifference = DateTime.Now - data.waktu;
+                var isDataFresh = timeDifference.TotalSeconds <= 5;
+                
+                if (isDataFresh && data.data_timer > 0)
+                {
+                    totalSeconds += data.data_timer;
+                }
+            }
+        }
+        
+        return totalSeconds / 60; // Convert to minutes
+    }
+
+    // Get Machine Stop count (in minutes)
+    private int GetMachineStopCount(string line)
+    {
+        if (logs == null) return 0;
+        
+        int totalSeconds = 0;
+        foreach (var process in machineStopNames)
+        {
+            var fullName = $"{currentShift} - {process}";
+            var data = logs.FirstOrDefault(x => x.nama_mesin_proses == fullName);
+            
+            if (data != null)
+            {
+                var timeDifference = DateTime.Now - data.waktu;
+                var isDataFresh = timeDifference.TotalSeconds <= 5;
+                
+                if (isDataFresh && data.data_timer > 0)
+                {
+                    totalSeconds += data.data_timer;
+                }
+            }
+        }
+        
+        return totalSeconds / 60; // Convert to minutes
+    }
+
+    // Get Process Stop time (formatted as s/m/h)
+    private string GetProcessStopTime(string line)
+    {
+        if (logs == null) return "0s";
+        
+        int totalSeconds = 0;
+        foreach (var process in processStopNames)
+        {
+            var fullName = $"{currentShift} - {process}";
+            var data = logs.FirstOrDefault(x => x.nama_mesin_proses == fullName);
+            
+            if (data != null)
+            {
+                var timeDifference = DateTime.Now - data.waktu;
+                var isDataFresh = timeDifference.TotalSeconds <= 5;
+                
+                if (isDataFresh && data.data_timer > 0)
+                {
+                    totalSeconds += data.data_timer;
+                }
+            }
+        }
+        
+        return FormatTimerCompact(totalSeconds);
+    }
+
+    // Get Machine Stop time (formatted as s/m/h)
+    private string GetMachineStopTime(string line)
+    {
+        if (logs == null) return "0s";
+        
+        int totalSeconds = 0;
+        foreach (var process in machineStopNames)
+        {
+            var fullName = $"{currentShift} - {process}";
+            var data = logs.FirstOrDefault(x => x.nama_mesin_proses == fullName);
+            
+            if (data != null)
+            {
+                var timeDifference = DateTime.Now - data.waktu;
+                var isDataFresh = timeDifference.TotalSeconds <= 5;
+                
+                if (isDataFresh && data.data_timer > 0)
+                {
+                    totalSeconds += data.data_timer;
+                }
+            }
+        }
+        
+        return FormatTimerCompact(totalSeconds);
+    }
+
+    // Format timer for summary cards (compact version)
+    private string FormatTimerCompact(int seconds)
+    {
+        if (seconds >= 3600) 
+        {
+            int hours = seconds / 3600;
+            int minutes = (seconds % 3600) / 60;
+            if (minutes > 0)
+                return $"{hours}h {minutes}m";
+            else
+                return $"{hours}h";
+        }
+        else if (seconds >= 60)
+        {
+            int minutes = seconds / 60;
+            int secs = seconds % 60;
+            if (secs > 0)
+                return $"{minutes}m {secs}s";
+            else
+                return $"{minutes}m";
+        }
+        else 
+        {
+            return $"{seconds}s";
+        }
+    }
+
+    private string MapShiftCodeToConfigName(string shiftCode)
+    {
+        return shiftCode switch
+        {
+            "S1" => "Shift 1",
+            "S2" => "Shift 2",
+            "S3" => "Shift 3",
+            _ => "Shift 1"
+        };
+    }
+
+    // Get Process Stop time value (only the number) - USING ACCUMULATED TIMER
+    private string GetProcessStopTimeValue(string line)
+    {
+        var configName = MapShiftCodeToConfigName(currentShift);
+        var range = ShiftConfig.GetShiftTimeRangeToday(configName);
+        if (range == null)
+            return "0";
+
+        var shiftStart = range.Value.start;
+        var shiftEnd = range.Value.end;
+
+        int totalSeconds = line == "B"
+            ? ServiceKita.GetAccumulatedTimerLineB(currentShift, processStopNames, shiftStart, shiftEnd)
+            : ServiceKita.GetAccumulatedTimer(currentShift, processStopNames, shiftStart, shiftEnd);
+
+        return FormatAccumulatedTime(totalSeconds);
+    }
+    
+    // Get Process Stop time unit
+    private string GetProcessStopTimeUnit(string line)
+    {
+        var configName = MapShiftCodeToConfigName(currentShift);
+        var range = ShiftConfig.GetShiftTimeRangeToday(configName);
+        if (range == null)
+            return "SEC";
+
+        var shiftStart = range.Value.start;
+        var shiftEnd = range.Value.end;
+
+        int totalSeconds = line == "B"
+            ? ServiceKita.GetAccumulatedTimerLineB(currentShift, processStopNames, shiftStart, shiftEnd)
+            : ServiceKita.GetAccumulatedTimer(currentShift, processStopNames, shiftStart, shiftEnd);
+
+        if (totalSeconds >= 3600)
+            return "HOUR";
+        else if (totalSeconds >= 60)
+            return "MIN";
+        else
+            return "SEC";
+    }
+
+    // Get Machine Stop time value (only the number) - USING ACCUMULATED TIMER
+    private string GetMachineStopTimeValue(string line)
+    {
+        var configName = MapShiftCodeToConfigName(currentShift);
+        var range = ShiftConfig.GetShiftTimeRangeToday(configName);
+        if (range == null)
+            return "0";
+
+        var shiftStart = range.Value.start;
+        var shiftEnd = range.Value.end;
+
+        int totalSeconds = line == "B"
+            ? ServiceKita.GetAccumulatedTimerLineB(currentShift, machineStopNames, shiftStart, shiftEnd)
+            : ServiceKita.GetAccumulatedTimer(currentShift, machineStopNames, shiftStart, shiftEnd);
+
+        return FormatAccumulatedTime(totalSeconds);
+    }
+
+    // Get Machine Stop time unit
+    private string GetMachineStopTimeUnit(string line)
+    {
+        var configName = MapShiftCodeToConfigName(currentShift);
+        var range = ShiftConfig.GetShiftTimeRangeToday(configName);
+        if (range == null)
+            return "SEC";
+
+        var shiftStart = range.Value.start;
+        var shiftEnd = range.Value.end;
+
+        int totalSeconds = line == "B"
+            ? ServiceKita.GetAccumulatedTimerLineB(currentShift, machineStopNames, shiftStart, shiftEnd)
+            : ServiceKita.GetAccumulatedTimer(currentShift, machineStopNames, shiftStart, shiftEnd);
+
+        if (totalSeconds >= 3600)
+            return "HOUR";
+        else if (totalSeconds >= 60)
+            return "MIN";
+        else
+            return "SEC";
+    }
+
+    // Format waktu akumulasi
+    private string FormatAccumulatedTime(int totalSeconds)
+    {
+        if (totalSeconds >= 3600)
+        {
+            int hours = totalSeconds / 3600;
+            int minutes = (totalSeconds % 3600) / 60;
+            if (minutes > 0)
+                return $"{hours}:{minutes:D2}";
+            else
+                return $"{hours}";
+        }
+        else if (totalSeconds >= 60)
+        {
+            int minutes = totalSeconds / 60;
+            int secs = totalSeconds % 60;
+            if (secs > 0)
+                return $"{minutes}:{secs:D2}";
+            else
+                return $"{minutes}";
+        }
+        else
+        {
+            return $"{totalSeconds}";
+        }
+    }
+
+    // Get Line Counter (real-time data dari database)
+    private string GetLineCounter(string line)
+    {
+        if (line == "A")
+        {
+            if (counterLineA != null)
+            {
+                return counterLineA.counter.ToString();
+            }
+            return "0";
+        }
+        else if (line == "B")
+        {
+            if (counterLineB != null)
+            {
+                return counterLineB.counter.ToString();
+            }
+            return "0";
+        }
+        
+        return "0";
+    }
+
+    // Get Target Plan (real-time data dari database)
+    private string GetTargetPlan(string line)
+    {
+        if (line == "A")
+        {
+            if (targetPlanLineA != null)
+            {
+                return targetPlanLineA.target.ToString();
+            }
+            return "0";
+        }
+        else if (line == "B")
+        {
+            if (targetPlanLineB != null)
+            {
+                return targetPlanLineB.target.ToString();
+            }
+            return "0";
+        }
+        
+        return "0";
+    }
+
+    // Get Difference (real-time data dari database)
+    private string GetDifference(string line)
+    {
+        if (line == "A")
+        {
+            if (differenceLineA != null)
+            {
+                return differenceLineA.difference.ToString();
+            }
+            return "0";
+        }
+        else if (line == "B")
+        {
+            if (differenceLineB != null)
+            {
+                return differenceLineB.difference.ToString();
+            }
+            return "0";
+        }
+        
+        return "0";
+    }
+
+    protected override void OnInitialized()
+    {
+        LoadData();
+
+        // Timer untuk update data setiap 1 detik
+        timer = new System.Threading.Timer(async _ =>
+        {
+            LoadData();
+            await InvokeAsync(StateHasChanged);
+        }, null, 0, 1000);
+    }
+    
+    // Auto-reload page function
+    private async Task AutoReloadPage()
+    {
+        try
+        {
+            Console.WriteLine($"🔄 Auto-reloading page at {DateTime.Now:HH:mm:ss}");
+            await JS.InvokeVoidAsync("location.reload");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"⚠️ Auto-reload failed: {ex.Message}");
+        }
+    }
+
+    private void LoadData()
+    {
+        try
+        {
+            // Always load Line A data from centralized_logs (for Page 2)
+            logsLineA = ServiceKita.GetLatestLogs();
+            
+            // Always load Line B data from centralized_logs_b (for Page 2)
+            logsLineB = ServiceKita.GetLatestLogsLineB();
+            
+            // Load logs based on selected line for Page 1
+            if (selectedLine == "A")
+            {
+                logs = logsLineA;
+            }
+            else
+            {
+                logs = logsLineB;
+            }
+            
+            // Update last successful data load time
+            if (logs != null && logs.Any())
+            {
+                lastSuccessfulDataLoad = DateTime.Now;
+            }
+            
+            // Load model name from database
+            var modelData = ServiceKita.GetLatestModelName();
+            if (modelData != null)
+            {
+                if (!string.IsNullOrEmpty(modelData.model_a))
+                {
+                    modelLineA = modelData.model_a;
+                }
+                if (!string.IsNullOrEmpty(modelData.model_b))
+                {
+                    modelLineB = modelData.model_b;
+                }
+            }
+            
+            // Load counter data from database (real-time) - HANYA UPDATE JIKA ID BERUBAH
+            var newCounterA = ServiceKita.GetLatestCounterA();
+            if (newCounterA != null && newCounterA.id != lastCounterIdA)
+            {
+                counterLineA = newCounterA;
+                lastCounterIdA = newCounterA.id;
+            }
+            
+            var newCounterB = ServiceKita.GetLatestCounterB();
+            if (newCounterB != null && newCounterB.id != lastCounterIdB)
+            {
+                counterLineB = newCounterB;
+                lastCounterIdB = newCounterB.id;
+            }
+            
+            // Load difference data from database (real-time) - HANYA UPDATE JIKA ID BERUBAH
+            var newDifferenceA = ServiceKita.GetLatestDifferenceA();
+            if (newDifferenceA != null && newDifferenceA.id != lastDifferenceIdA)
+            {
+                differenceLineA = newDifferenceA;
+                lastDifferenceIdA = newDifferenceA.id;
+            }
+            
+            var newDifferenceB = ServiceKita.GetLatestDifferenceB();
+            if (newDifferenceB != null && newDifferenceB.id != lastDifferenceIdB)
+            {
+                differenceLineB = newDifferenceB;
+                lastDifferenceIdB = newDifferenceB.id;
+            }
+            
+            // Load target plan data from database (real-time) - HANYA UPDATE JIKA ID BERUBAH
+            var newTargetPlanA = ServiceKita.GetLatestTargetPlanA();
+            if (newTargetPlanA != null && newTargetPlanA.id != lastTargetPlanIdA)
+            {
+                targetPlanLineA = newTargetPlanA;
+                lastTargetPlanIdA = newTargetPlanA.id;
+            }
+            
+            var newTargetPlanB = ServiceKita.GetLatestTargetPlanB();
+            if (newTargetPlanB != null && newTargetPlanB.id != lastTargetPlanIdB)
+            {
+                targetPlanLineB = newTargetPlanB;
+                lastTargetPlanIdB = newTargetPlanB.id;
+            }
+            
+            // Load manual status data for Auto Bellow Error Line A (real-time)
+            var newManualStatusA = ServiceKita.GetLatestManualStatusA();
+            if (newManualStatusA != null && newManualStatusA.id != lastManualStatusIdA)
+            {
+                manualStatusLineA = newManualStatusA;
+                lastManualStatusIdA = newManualStatusA.id;
+            }
+            else if (newManualStatusA != null)
+            {
+                // Update data even if ID hasn't changed (for is_manual_mode changes)
+                manualStatusLineA = newManualStatusA;
+            }
+            
+            // Load manual status data for Auto Bellow Error Line B (real-time)
+            var newManualStatusB = ServiceKita.GetLatestManualStatusB();
+            if (newManualStatusB != null && newManualStatusB.id != lastManualStatusIdB)
+            {
+                manualStatusLineB = newManualStatusB;
+                lastManualStatusIdB = newManualStatusB.id;
+            }
+            else if (newManualStatusB != null)
+            {
+                // Update data even if ID hasn't changed (for is_manual_mode changes)
+                manualStatusLineB = newManualStatusB;
+            }
+            
+            // Get shift from ShiftConfigService (real-time based, not from database)
+            currentShift = ShiftConfig.GetCurrentShift();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"❌ LoadData Error: {ex.Message}");
+            
+            // Jika data timeout (tidak ada update > 10 detik), force reload page
+            var timeSinceLastLoad = (DateTime.Now - lastSuccessfulDataLoad).TotalSeconds;
+            if (timeSinceLastLoad > DATA_TIMEOUT_SECONDS)
+            {
+                Console.WriteLine($"⚠️ Data timeout detected ({timeSinceLastLoad}s). Force reloading...");
+                _ = AutoReloadPage(); // Fire and forget
+            }
+        }
+    }
+    
+    // Note: GetShiftByTime() and IsOvertimeDay() methods removed
+    // Now using ShiftConfigService for centralized shift management
+    
+    private string FormatTimerShort(int seconds)
+    {
+        if (seconds >= 3600) 
+        {
+            int hours = seconds / 3600;
+            int minutes = (seconds % 3600) / 60;
+            return $"{hours}h {minutes}m";
+        }
+        else if (seconds >= 60)
+        {
+            int minutes = seconds / 60;
+            int secs = seconds % 60;
+            return $"{minutes}m {secs}s";
+        }
+        else 
+        {
+            return $"{seconds}s";
+        }
+    }
+    
+    private string FormatTimer(int seconds)
+    {
+        if (seconds >= 3600) 
+        {
+            int hours = seconds / 3600;
+            int minutes = (seconds % 3600) / 60;
+            int secs = seconds % 60;
+            
+            if (minutes > 0 && secs > 0)
+                return $"{hours}h {minutes}m {secs}s";
+            else if (minutes > 0)
+                return $"{hours}h {minutes}m";
+            else
+                return $"{hours}h";
+        }
+        else if (seconds >= 60)
+        {
+            int minutes = seconds / 60;
+            int secs = seconds % 60;
+            
+            if (secs > 0)
+                return $"{minutes}m {secs}s";
+            else
+                return $"{minutes}m";
+        }
+        else 
+        {
+            return $"{seconds}s";
+        }
+    }
+
+    // Swipe handling state
+    private double? swipeStartX = null;
+    private const double SwipeThreshold = 50; // px minimal untuk dianggap swipe
+
+    private void OnPointerDown(Microsoft.AspNetCore.Components.Web.PointerEventArgs e)
+    {
+        swipeStartX = e.ClientX;
+    }
+
+    private void OnPointerMove(Microsoft.AspNetCore.Components.Web.PointerEventArgs e)
+    {
+        // Opsional: bisa dipakai nanti untuk animasi drag live
+    }
+
+    private void OnPointerUp(Microsoft.AspNetCore.Components.Web.PointerEventArgs e)
+    {
+        if (swipeStartX == null)
+            return;
+
+        var deltaX = e.ClientX - swipeStartX.Value;
+
+        if (deltaX < -SwipeThreshold && currentPage < 2)
+        {
+            currentPage++;
+        }
+        else if (deltaX > SwipeThreshold && currentPage > 0)
+        {
+            currentPage--;
+        }
+
+        swipeStartX = null;
+    }
+
+    public void Dispose()
+    {
+        timer?.Dispose();
+    }
+
+    private void OnProcessClicked(string processName, string line)
+    {
+        if (line == "B" && processName == "Auto Bellow Error")
+        {
+            Nav.NavigateTo("/auto-bellow");
+        }
+    }
+
+    private void OnMachineCardClicked(string mesinNameOnly)
+    {
+        if (mesinNameOnly == "Auto Bellow Error")
+        {
+            Nav.NavigateTo("/auto-bellow");
+        }
+    }
+}

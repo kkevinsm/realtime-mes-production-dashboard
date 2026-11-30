@@ -1,0 +1,329 @@
+.auto-bellow-page {
+    position: fixed;
+    inset: 0;
+    background-image: url('images/bellow-b.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transition: margin-left 0.3s ease;
+}
+
+/* Default (collapsed) mengikuti sidebar 80px */
+.auto-bellow-page,
+.auto-bellow-page.sidebar-collapsed {
+    margin-left: 80px;
+}
+
+/* Saat sidebar expanded 250px */
+.auto-bellow-page.sidebar-expanded {
+    margin-left: 250px;
+}
+
+.auto-bellow-overlay {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.auto-bellow-info-card {
+    position: absolute;
+    top: 30px;
+    left: 20px;          /* lebih menempel ke kiri */
+    background: rgba(255, 255, 255, 0.95);
+    padding: 24px 28px;
+    border-radius: 18px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+    min-width: 380px;
+}
+
+.auto-bellow-title {
+    font-size: 1.7rem;
+    font-weight: 900;
+    color: #0d6efd;
+    margin: 0 0 4px 0;
+}
+
+.auto-bellow-subtitle {
+    font-size: 1.05rem;
+    font-weight: 400;
+    color: #777777;
+    margin: 0 0 10px 0;
+}
+
+.auto-bellow-badges-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.auto-bellow-badge {
+    background: #0d6efd;
+    color: #fff;
+    border-radius: 8px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.auto-bellow-badge.large {
+    flex: 1;
+    padding: 10px 18px;
+    font-size: 0.95rem;
+}
+
+.auto-bellow-badge.small {
+    flex: 1;
+    padding: 8px 16px;
+    font-size: 0.9rem;
+}
+
+.auto-bellow-right-panel {
+    position: absolute;
+    top: 30px;
+    right: 20px; /* geser lebih ke kanan, sesuaikan jika perlu */
+    width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.auto-bellow-section {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 20px;
+    padding: 18px 20px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+}
+
+.auto-bellow-section.summary {
+    padding-bottom: 18px;
+}
+
+.auto-bellow-section-title {
+    margin: 0 0 10px 0;
+    font-size: 1.25rem;
+    font-weight: 900;
+    color: #0d6efd;
+}
+
+.auto-bellow-metrics-row {
+    display: flex;
+    gap: 10px;
+}
+
+.auto-bellow-metric-card {
+    flex: 1;
+    background: #f8f9ff;
+    border-radius: 12px;
+    padding: 10px 12px;
+    text-align: center;
+    transition: background-color 0.18s ease-out;
+    overflow: hidden;           /* cegah keluar area kartu */
+}
+
+.metric-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #6c757d;
+}
+
+.metric-value {
+    margin-top: 4px;
+    font-size: 0.9rem;
+    font-weight: 900;
+    color: #0d6efd;
+    letter-spacing: 0.02em;
+    max-width: 100%;
+    word-wrap: break-word;      /* pecah angka panjang ke baris baru */
+    word-break: break-all;
+}
+
+/* Untuk layar kecil, perkecil font metric agar muat lebih banyak digit */
+@media (max-width: 992px) {
+    .metric-value {
+        font-size: 0.8rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .metric-value {
+        font-size: 0.7rem;
+    }
+}
+
+.auto-bellow-summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.auto-bellow-summary-card {
+    background: #f8f9ff;
+    border-radius: 12px;
+    padding: 10px 12px;
+    text-align: center;
+}
+
+.auto-bellow-summary-card.wide {
+    grid-column: span 2;
+}
+
+.summary-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #6c757d;
+}
+
+.summary-value {
+    margin-top: 4px;
+    font-size: 1.9rem;
+    font-weight: 900;
+    color: #0d6efd;
+}
+
+.summary-value.status-ok {
+    color: #28a745;
+}
+
+.summary-unit {
+    margin-top: 2px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #6c757d;
+}
+
+.auto-bellow-footer-logo {
+    position: absolute;
+    left: 25px;
+    bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.auto-bellow-footer-logo img {
+    width: 240px;
+    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.3));
+}
+
+.auto-bellow-footer-badge {
+    background: #0d6efd;
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 999px;
+    letter-spacing: 1px;
+}
+
+/* Hover effect hanya untuk section & summary card, bukan metric card */
+.auto-bellow-section,
+.auto-bellow-summary-card {
+    transition: transform 0.18s ease-out, box-shadow 0.18s ease-out;
+}
+
+.auto-bellow-section:hover,
+.auto-bellow-summary-card:hover,
+.auto-bellow-summary-card.wide:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 20px rgba(15, 23, 42, 0.18);
+}
+
+/* Metric card tanpa efek hover timbul */
+.auto-bellow-metric-card {
+    transition: background-color 0.18s ease-out;
+}
+
+/* Perkecil font metric untuk menampung hingga 10+ digit */
+.metric-value {
+    font-size: 0.9rem; /* sebelumnya lebih besar, kini diperkecil */
+    letter-spacing: 0.02em;
+}
+
+@media (max-width: 992px) {
+    .auto-bellow-info-card {
+        left: 16px;
+        right: 16px;
+        min-width: 0;
+    }
+
+    .auto-bellow-right-panel {
+        right: 20px; /* sedikit lebih masuk di layar lebih kecil */
+        width: 340px;
+    }
+
+    .auto-bellow-page.sidebar-expanded,
+    .auto-bellow-page.sidebar-collapsed {
+        margin-left: 80px; /* atau 0, sesuaikan kebutuhan mobile */
+    }
+}
+
+@media (max-width: 768px) {
+    /* Di mobile bisa disesuaikan, contoh tetap 60/80px atau 0 */
+    .auto-bellow-page,
+    .auto-bellow-page.sidebar-collapsed {
+        margin-left: 60px;
+    }
+
+    .auto-bellow-overlay {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 16px;
+        gap: 16px;
+    }
+
+    .auto-bellow-info-card {
+        position: relative;
+        left: 0;
+        right: 0;
+        top: 0;
+        margin: 0;
+        z-index: 2; /* di atas panel kanan */
+    }
+
+    .auto-bellow-right-panel {
+        position: relative; /* stack di bawah info card */
+        width: 100%;
+        margin: 0;
+    }
+
+    .auto-bellow-footer-logo {
+        position: relative;
+        left: 0;
+        bottom: 0;
+        margin-top: 16px;
+    }
+}
+
+@media (max-width: 1200px) and (min-width: 769px) {
+    /* Sesuaikan offset dengan sidebar: sidebar collapsed 80px */
+    .auto-bellow-page,
+    .auto-bellow-page.sidebar-collapsed {
+        margin-left: 80px;
+    }
+
+    .auto-bellow-page.sidebar-expanded {
+        margin-left: 250px;
+    }
+
+    .auto-bellow-info-card {
+        left: 24px;
+        top: 24px;
+        min-width: 320px;
+        padding: 20px 22px;
+    }
+
+    .auto-bellow-right-panel {
+        top: 24px;
+        right: 24px;
+        width: 360px;
+    }
+
+    .auto-bellow-footer-logo {
+        left: 24px;
+        bottom: 16px;
+    }
+}

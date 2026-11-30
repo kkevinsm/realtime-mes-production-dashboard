@@ -1,0 +1,415 @@
+@page "/settings"
+@rendermode InteractiveServer
+@using CentralizedDashboard.Services
+@inject ShiftConfigService ShiftConfig
+
+<PageTitle>Settings - Shift Configuration</PageTitle>
+
+<style>
+    /* Settings page styling - follow Table.razor pattern */
+    .settings-page-container {
+        background: #f8f9fa;
+    }
+    
+    /* Hide scrollbar on large screens */
+    @@media (min-width: 1080px) {
+        html, body {
+            overflow: hidden !important;
+            height: 100vh !important;
+        }
+        
+        .settings-page-container {
+            height: calc(100vh - 3rem) !important; /* 100vh minus margin top */
+            overflow: hidden !important;
+            max-height: calc(100vh - 3rem);
+        }
+        
+        .card.shadow-sm {
+            max-height: calc(100vh - 12rem);
+            overflow: hidden;
+        }
+    }
+    
+    /* Allow scroll on small screens */
+    @@media (max-width: 1079px) {
+        .settings-page-container {
+            min-height: 100vh;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-bottom: 2rem;
+        }
+    }
+    
+    /* Save message fixed position */
+    .save-message-fixed {
+        position: fixed;
+        bottom: 50px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1050;
+        min-width: 300px;
+        max-width: 500px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        animation: slideUp 0.3s ease-out;
+    }
+    
+    @@keyframes slideUp {
+        from {
+            bottom: -50px;
+            opacity: 0;
+        }
+        to {
+            bottom: 50px;
+            opacity: 1;
+        }
+    }
+</style>
+
+<div class="container-fluid mt-3 settings-page-container">
+            <div class="mb-4">
+                <h2 class="text-primary fw-bold">⚙️ SETTINGS</h2>
+                <p class="text-muted">Configure shift times and system preferences</p>
+            </div>
+
+    <!-- Shift Configuration Section with Normal Day and Overtime Day -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">⏰ Shift Configuration</h5>
+        </div>
+        <div class="card-body">
+            @if (isLoading)
+            {
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="text-muted mt-3">Loading shift configurations...</p>
+                </div>
+            }
+            else
+            {
+            <div class="row g-3">
+                <!-- Normal Day Shift Config -->
+                <div class="col-12 col-lg-6">
+                    <h6 class="fw-bold text-primary mb-3">📅 Normal Day (Monday - Friday)</h6>
+                    
+                    @foreach (var shift in ShiftConfig.GetAllShifts().Where(s => !s.ShiftName.Contains("Overtime")))
+                    {
+                        <div class="mb-3 p-3 border rounded bg-light">
+                            <h6 class="fw-bold mb-3">@shift.ShiftName</h6>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label small text-muted">Start Time</label>
+                                    <input type="time" class="form-control form-control-sm" 
+                                           value="@shift.StartTime.ToString("HH:mm")"
+                                           @onchange="@((e) => UpdateShiftStartTime(shift.ShiftName, e.Value?.ToString()))" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small text-muted">End Time</label>
+                                    <input type="time" class="form-control form-control-sm" 
+                                           value="@shift.EndTime.ToString("HH:mm")"
+                                           @onchange="@((e) => UpdateShiftEndTime(shift.ShiftName, e.Value?.ToString()))" />
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+                
+                <!-- Overtime Day Shift Config -->
+                <div class="col-12 col-lg-6">
+                    <h6 class="fw-bold text-danger mb-3">📅 Overtime Day (Saturday - Sunday)</h6>
+                    
+                    @foreach (var shift in ShiftConfig.GetAllShifts().Where(s => s.ShiftName.Contains("Overtime")))
+                    {
+                        <div class="mb-3 p-3 border rounded" style="background-color: #fff5f5;">
+                            <h6 class="fw-bold mb-3">@shift.ShiftName</h6>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label small text-muted">Start Time</label>
+                                    <input type="time" class="form-control form-control-sm" 
+                                           value="@shift.StartTime.ToString("HH:mm")"
+                                           @onchange="@((e) => UpdateShiftStartTime(shift.ShiftName, e.Value?.ToString()))" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small text-muted">End Time</label>
+                                    <input type="time" class="form-control form-control-sm" 
+                                           value="@shift.EndTime.ToString("HH:mm")"
+                                           @onchange="@((e) => UpdateShiftEndTime(shift.ShiftName, e.Value?.ToString()))" />
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+            
+            <div class="alert alert-info mt-3 mb-0">
+                <small>
+                    <i class="bi bi-info-circle"></i>
+                    <strong>Note:</strong> Normal Day applies to Monday-Friday. Overtime Day applies to Saturday-Sunday.
+                    <br/>
+                    <strong>Default Schedule:</strong>
+                    <ul class="mb-0 mt-2">
+                        <li><strong>Normal Day:</strong> S1 (07:56-17:00), S2 (17:01-00:25), S3 (00:26-07:55)</li>
+                        <li><strong>Overtime Day:</strong> S1 (08:00-15:40), S2 (15:41-23:10), S3 (23:11-07:59)</li>
+                    </ul>
+                </small>
+            </div>
+            
+            <!-- Save and Reset Buttons -->
+            <div class="d-flex gap-3 mt-3 mb-3">
+                <button class="btn btn-primary" @onclick="SaveAllChanges" disabled="@isLoading">
+                    @if (isLoading)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-check-circle me-2"></i>
+                    }
+                    Save Changes
+                </button>
+                <button class="btn btn-outline-secondary" @onclick="ResetToDefault" disabled="@isLoading">
+                    <i class="bi bi-arrow-counterclockwise me-2"></i>Reset to Default
+                </button>
+            </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Fixed Save Message -->
+@if (!string.IsNullOrEmpty(saveMessage))
+{
+    <div class="alert @(saveSuccess ? "alert-success" : "alert-danger") save-message-fixed">
+        <i class="bi @(saveSuccess ? "bi-check-circle-fill" : "bi-exclamation-triangle-fill") me-2"></i>
+        @saveMessage
+    </div>
+}
+
+@code {
+    private TimeOnly shift1Start = new TimeOnly(7, 56);
+    private TimeOnly shift1End = new TimeOnly(17, 0);
+    private TimeOnly shift2Start = new TimeOnly(17, 1);
+    private TimeOnly shift2End = new TimeOnly(0, 25);
+    private TimeOnly shift3Start = new TimeOnly(0, 26);
+    private TimeOnly shift3End = new TimeOnly(7, 55);
+
+    private string saveMessage = "";
+    private bool saveSuccess = false;
+    private bool isLoading = true;
+
+    protected override void OnInitialized()
+    {
+        LoadSettings();
+    }
+
+    private void LoadSettings()
+    {
+        try
+        {
+            isLoading = true;
+            
+            // Load from database
+            ShiftConfig.LoadShiftsFromDatabase();
+            
+            // Load all shifts (Normal + Overtime) from database
+            var shifts = ShiftConfig.GetAllShifts();
+            
+            if (shifts.Count >= 6)
+            {
+                // Load Normal Day shifts
+                var shift1 = shifts.FirstOrDefault(s => s.ShiftName == "Shift 1");
+                var shift2 = shifts.FirstOrDefault(s => s.ShiftName == "Shift 2");
+                var shift3 = shifts.FirstOrDefault(s => s.ShiftName == "Shift 3");
+
+                if (shift1 != null)
+                {
+                    shift1Start = shift1.StartTime;
+                    shift1End = shift1.EndTime;
+                }
+                if (shift2 != null)
+                {
+                    shift2Start = shift2.StartTime;
+                    shift2End = shift2.EndTime;
+                }
+                if (shift3 != null)
+                {
+                    shift3Start = shift3.StartTime;
+                    shift3End = shift3.EndTime;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            saveMessage = $"Error loading settings: {ex.Message}";
+            saveSuccess = false;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task SaveAllChanges()
+    {
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+            
+            // Simulate small delay for UX
+            await Task.Delay(300);
+            
+            // Reload shifts from database to get all current values
+            var shifts = ShiftConfig.GetAllShifts();
+            
+            // Save all shifts to database
+            foreach (var shift in shifts)
+            {
+                ShiftConfig.SaveShiftConfiguration(shift);
+            }
+            
+            saveMessage = "✓ All shift configurations saved successfully to database!";
+            saveSuccess = true;
+
+            // Auto clear message after 3 seconds
+            _ = Task.Delay(3000).ContinueWith(_ => 
+            {
+                saveMessage = "";
+                InvokeAsync(StateHasChanged);
+            });
+        }
+        catch (Exception ex)
+        {
+            saveMessage = $"Error saving settings: {ex.Message}";
+            saveSuccess = false;
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ResetToDefault()
+    {
+        try
+        {
+            isLoading = true;
+            StateHasChanged();
+            
+            // Simulate small delay for UX
+            await Task.Delay(300);
+            
+            // Reset Normal Day shifts
+            ShiftConfig.SaveShiftConfiguration(new Models.ShiftConfiguration
+            {
+                ShiftName = "Shift 1",
+                StartTime = new TimeOnly(7, 56),
+                EndTime = new TimeOnly(17, 0)
+            });
+            
+            ShiftConfig.SaveShiftConfiguration(new Models.ShiftConfiguration
+            {
+                ShiftName = "Shift 2",
+                StartTime = new TimeOnly(17, 1),
+                EndTime = new TimeOnly(0, 25)
+            });
+            
+            ShiftConfig.SaveShiftConfiguration(new Models.ShiftConfiguration
+            {
+                ShiftName = "Shift 3",
+                StartTime = new TimeOnly(0, 26),
+                EndTime = new TimeOnly(7, 55)
+            });
+            
+            // Reset Overtime Day shifts
+            ShiftConfig.SaveShiftConfiguration(new Models.ShiftConfiguration
+            {
+                ShiftName = "Shift 1 (Overtime)",
+                StartTime = new TimeOnly(8, 0),
+                EndTime = new TimeOnly(15, 40)
+            });
+            
+            ShiftConfig.SaveShiftConfiguration(new Models.ShiftConfiguration
+            {
+                ShiftName = "Shift 2 (Overtime)",
+                StartTime = new TimeOnly(15, 41),
+                EndTime = new TimeOnly(23, 10)
+            });
+            
+            ShiftConfig.SaveShiftConfiguration(new Models.ShiftConfiguration
+            {
+                ShiftName = "Shift 3 (Overtime)",
+                StartTime = new TimeOnly(23, 11),
+                EndTime = new TimeOnly(7, 59)
+            });
+            
+            // Force reload from database
+            ShiftConfig.ReloadFromDatabase();
+            
+            // Reload settings from database
+            LoadSettings();
+            
+            // Force UI to re-render with new data
+            StateHasChanged();
+            
+            saveMessage = "✓ All shifts reset to default values and saved to database!";
+            saveSuccess = true;
+
+            _ = Task.Delay(3000).ContinueWith(_ => 
+            {
+                saveMessage = "";
+                InvokeAsync(StateHasChanged);
+            });
+        }
+        catch (Exception ex)
+        {
+            saveMessage = $"Error resetting to default: {ex.Message}";
+            saveSuccess = false;
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    // Update shift start time
+    private void UpdateShiftStartTime(string shiftName, string? timeValue)
+    {
+        if (string.IsNullOrEmpty(timeValue)) return;
+        
+        var shifts = ShiftConfig.GetAllShifts();
+        var shift = shifts.FirstOrDefault(s => s.ShiftName == shiftName);
+        
+        if (shift != null && TimeOnly.TryParse(timeValue, out var newStartTime))
+        {
+            ShiftConfig.SaveShiftConfiguration(new Models.ShiftConfiguration
+            {
+                ShiftName = shift.ShiftName,
+                StartTime = newStartTime,
+                EndTime = shift.EndTime
+            });
+        }
+    }
+    
+    // Update shift end time
+    private void UpdateShiftEndTime(string shiftName, string? timeValue)
+    {
+        if (string.IsNullOrEmpty(timeValue)) return;
+        
+        var shifts = ShiftConfig.GetAllShifts();
+        var shift = shifts.FirstOrDefault(s => s.ShiftName == shiftName);
+        
+        if (shift != null && TimeOnly.TryParse(timeValue, out var newEndTime))
+        {
+            ShiftConfig.SaveShiftConfiguration(new Models.ShiftConfiguration
+            {
+                ShiftName = shift.ShiftName,
+                StartTime = shift.StartTime,
+                EndTime = newEndTime
+            });
+        }
+    }
+}

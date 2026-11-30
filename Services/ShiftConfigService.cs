@@ -4,13 +4,21 @@ using System.Linq;
 using MySql.Data.MySqlClient;
 using CentralizedDashboard.Models;
 
+using Microsoft.Extensions.Configuration;
+
 namespace CentralizedDashboard.Services
 {
     public class ShiftConfigService
     {
-        private readonly string _connectionString = "Server=localhost;Database=monitoring_centralized;User=root;Password=;";
+        private readonly string _connectionString;
         private List<ShiftConfiguration> _shiftConfigurations = new();
         private bool _isLoadedFromDatabase = false;
+
+        public ShiftConfigService(IConfiguration configuration)
+        {
+            _connectionString = configuration.GetConnectionString("DefaultConnection")
+                ?? "Server=localhost;Port=3306;Database=monitoring_centralized_v2;User=root;Password=rootpassword;";
+        }
         
         // Load shift configurations from database
         public void LoadShiftsFromDatabase()

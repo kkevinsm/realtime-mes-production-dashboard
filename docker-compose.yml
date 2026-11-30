@@ -1,0 +1,40 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: sharp-v2-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: monitoring_centralized_v2
+      TZ: Asia/Jakarta
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_v2_data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-prootpassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sharp-v2-dashboard
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: "Server=db;Port=3306;Database=monitoring_centralized_v2;User=root;Password=rootpassword;"
+      Simulation__Enabled: "true"
+      Simulation__IntervalSeconds: "10"
+      TZ: Asia/Jakarta
+    ports:
+      - "5000:5000"
+
+volumes:
+  mysql_v2_data:

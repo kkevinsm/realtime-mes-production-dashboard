@@ -4,11 +4,19 @@ using MySql.Data.MySqlClient;
 using Dapper;
 using CentralizedDashboard.Models; 
 
+using Microsoft.Extensions.Configuration;
+
 namespace CentralizedDashboard.Services
 {
     public class MesinService
     {
-        private string connectionString = "Server=localhost;Port=3306;Database=monitoring_centralized;User=root;Password=;";
+        private readonly string connectionString;
+
+        public MesinService(IConfiguration configuration)
+        {
+            connectionString = configuration.GetConnectionString("DefaultConnection")
+                ?? "Server=localhost;Port=3306;Database=monitoring_centralized_v2;User=root;Password=rootpassword;";
+        }
 
         // ✅ MASIH DIPAKAI - untuk Dashboard.razor (status mesin real-time)
         public List<ErrorLog> GetLatestLogs()

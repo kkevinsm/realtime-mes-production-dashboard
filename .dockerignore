@@ -1,0 +1,6 @@
+bin/
+obj/
+.git/
+.vs/
+*.tar.gz
+.DS_Store

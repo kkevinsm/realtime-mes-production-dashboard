@@ -37,32 +37,40 @@
         <!-- PAGE 1: Card Dashboard -->
         <div class="carousel-page">
             <div class="container-fluid mt-3 position-relative" style="min-height: 100vh;">
-                <div class="d-flex justify-content-between align-items-start mb-4">
+                <div class="d-flex justify-content-between align-items-start mb-2">
             <div>
-                <h1 class="text-primary fw-bold mb-0">CENTRALIZED</h1>
-                <h1 class="text-primary fw-bold">MONITORING SYSTEM</h1>
-                <p class="text-muted mb-0" style="font-size: 1.4rem;">WASHING MACHINE DIVISION</p>
+                <h1 class="text-primary fw-bold mb-0" style="font-size: 1.65rem; line-height: 1.1;">CENTRALIZED</h1>
+                <h1 class="text-primary fw-bold mb-1" style="font-size: 1.65rem; line-height: 1.1;">MONITORING SYSTEM</h1>
+                <p class="text-muted mb-0" style="font-size: 0.95rem;">WASHING MACHINE DIVISION</p>
             </div>
         <div class="text-end">
             <div class="d-inline-block">
-                <div class="mb-1 d-flex align-items-center">
-                    <span class="badge bg-primary p-2 fs-6 me-2">
+                <div class="mb-1 d-flex align-items-center justify-content-end gap-1">
+                    <span class="badge bg-primary py-1 px-2" style="font-size: 0.8rem;">
                         Shift: <strong>@currentShift.Replace("S", "")</strong>
                     </span>
-                    <span class="badge bg-primary text-light border p-2 fs-6">
-                        🕒 <LiveClock />
+                    <span class="badge bg-primary text-light border py-1 px-2 d-inline-flex align-items-center gap-1" style="font-size: 0.8rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                            <path d="M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z" />
+                        </svg>
+                        <LiveClock />
                     </span>
                 </div>
-                <div class="badge bg-primary text-light border p-2 fs-6 d-block mb-1">
-                    @DateTime.Now.ToString("dddd", System.Globalization.CultureInfo.GetCultureInfo("id-ID"))
-                </div>
-                <div class="badge bg-primary text-light border p-2 fs-6 d-block">
-                    📅 @DateTime.Now.ToString("dd/MM/yyyy")
+                <div class="mb-1 d-flex align-items-center justify-content-end gap-1">
+                    <span class="badge bg-primary text-light border py-1 px-2" style="font-size: 0.78rem;">
+                        @DateTime.Now.ToString("dddd", System.Globalization.CultureInfo.GetCultureInfo("id-ID"))
+                    </span>
+                    <span class="badge bg-primary text-light border py-1 px-2 d-inline-flex align-items-center gap-1" style="font-size: 0.78rem;">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+                            <path d="M9,10V12H7V10H9M13,10V12H11V10H13M17,10V12H15V10H17M19,3A2,2 0 0,1 21,5V19A2,2 0 0,1 19,21H5C3.89,21 3,20.1 3,19V5A2,2 0 0,1 5,3H6V1H8V3H16V1H18V3H19M19,19V8H5V19H19M9,14V16H7V14H9M13,14V16H11V14H13M17,14V16H15V14H17Z" />
+                        </svg>
+                        @DateTime.Now.ToString("dd/MM/yyyy")
+                    </span>
                 </div>
                 
                 <!-- Dropdown Line Selector -->
-                <div class="mt-2">
-                    <select class="form-select form-select-sm" @onchange="OnLineChanged" style="font-size: 0.875rem;">
+                <div class="mt-1">
+                    <select class="form-select form-select-sm py-1" @onchange="OnLineChanged" style="font-size: 0.8rem;">
                         <option value="A" selected="@(selectedLine == "A")">Line A</option>
                         <option value="B" selected="@(selectedLine == "B")">Line B</option>
                     </select>
@@ -81,8 +89,8 @@
     else
     {
         <!-- PROCESS STOP Section -->
-        <h2 class="text-primary fw-bold mb-3" style="font-size: 1.5rem;">PROCESS STOP</h2>
-        <div class="row g-3 mb-5">
+        <h2 class="text-primary fw-bold mb-2" style="font-size: 1.1rem;">PROCESS STOP</h2>
+        <div class="row g-2 mb-3">
             @{
                 var processIndex = 1;
             }
@@ -108,40 +116,48 @@
                 <div class="col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
                     <div class="card h-100 shadow-sm border-0 @(isError ? "border-danger border-2" : "")"
                          @onclick="() => OnMachineCardClicked(processName)">
-                        <div class="card-body p-3">
-                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                <h6 class="card-title fw-bold text-dark mb-0" style="font-size: 0.9rem; line-height: 1.3;">
+                        <div class="card-body p-2">
+                            <div class="d-flex justify-content-between align-items-start gap-1 mb-1">
+                                <h6 class="card-title fw-bold text-dark mb-0" style="font-size: 0.78rem; line-height: 1.2;">
                                     @processIndex. @processName
                                 </h6>
                                 @if (isError)
                                 {
-                                    <span class="badge bg-danger">⚠️</span>
+                                    <span class="badge bg-danger d-inline-flex align-items-center justify-content-center p-1" title="Trouble">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                                            <path d="M13,14H11V10H13M13,18H11V16H13M1,21H23L12,2L1,21Z" />
+                                        </svg>
+                                    </span>
                                 }
                                 else
                                 {
-                                    <span>✅</span>
+                                    <span class="text-success d-inline-flex align-items-center" title="Normal">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+                                            <path d="M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z" />
+                                        </svg>
+                                    </span>
                                 }
                             </div>
                             
                             <!-- Shift Badge -->
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <small class="text-muted">Shift:</small>
-                                <span class="badge bg-primary" style="font-size: 0.75rem; padding: 4px 14px;">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <small class="text-muted" style="font-size: 0.72rem;">Shift:</small>
+                                <span class="badge bg-primary" style="font-size: 0.68rem; padding: 2px 10px;">
                                     @currentShift.Replace("S", "")
                                 </span>
                             </div>
                             
                             <!-- Timer Section -->
                             <div class="d-flex justify-content-between align-items-center">
-                                <small class="text-muted">Timer:</small>
-                                <span class="badge bg-secondary font-monospace" style="font-size: 0.75rem; padding: 4px 10px;">
+                                <small class="text-muted" style="font-size: 0.72rem;">Timer:</small>
+                                <span class="badge bg-secondary font-monospace" style="font-size: 0.68rem; padding: 2px 8px;">
                                     @FormatTimer(timer)
                                 </span>
                             </div>
                             
                             <!-- Progress Bar -->
-                            <div class="mt-3">
-                                <div class="progress" style="height: 6px; border-radius: 3px;">
+                            <div class="mt-2">
+                                <div class="progress" style="height: 5px; border-radius: 3px;">
                                     <div class="progress-bar @(isError ? "bg-danger" : "bg-success")" 
                                          role="progressbar" 
                                          style="width: 100%; border-radius: 3px;"></div>
@@ -156,8 +172,8 @@
         </div>
 
         <!-- MACHINE ERROR Section -->
-        <h2 class="text-primary fw-bold mb-3" style="font-size: 1.5rem;">MACHINE ERROR</h2>
-        <div class="row g-3">
+        <h2 class="text-primary fw-bold mb-2" style="font-size: 1.1rem;">MACHINE ERROR</h2>
+        <div class="row g-2">
             @{
                 var machineIndex = 1;
             }
@@ -184,44 +200,56 @@
                 <div class="col-12 col-sm-6 col-md-4 col-lg-3 col-xl-2">
                     <div class="card h-100 shadow-sm border-0 @(isManual ? "border-warning border-2" : isError ? "border-danger border-2" : "")"
                          @onclick="() => OnMachineCardClicked(machineName)">
-                        <div class="card-body p-3">
-                            <div class="d-flex justify-content-between align-items-start mb-2">
-                                <h6 class="card-title fw-bold text-dark mb-0" style="font-size: 0.9rem; line-height: 1.3;">
+                        <div class="card-body p-2">
+                            <div class="d-flex justify-content-between align-items-start gap-1 mb-1">
+                                <h6 class="card-title fw-bold text-dark mb-0" style="font-size: 0.78rem; line-height: 1.2;">
                                     @machineIndex. @machineName
                                 </h6>
                                 @if (isManual)
                                 {
-                                    <span class="badge bg-warning">🔧</span>
+                                    <span class="badge bg-warning text-dark d-inline-flex align-items-center justify-content-center p-1" title="Manual Mode">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                                            <path d="M22.7,19L13.6,9.9C14.5,7.6 14,4.9 12.1,3C10.1,1 7.1,0.6 4.7,1.7L9,6L6,9L1.6,4.7C0.4,7.1 0.9,10.1 2.9,12.1C4.8,14 7.5,14.5 9.8,13.6L18.9,22.7C19.3,23.1 19.9,23.1 20.3,22.7L22.6,20.4C23.1,20 23.1,19.3 22.7,19Z" />
+                                        </svg>
+                                    </span>
                                 }
                                 else if (isError)
                                 {
-                                    <span class="badge bg-danger">⚠️</span>
+                                    <span class="badge bg-danger d-inline-flex align-items-center justify-content-center p-1" title="Trouble">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                                            <path d="M13,14H11V10H13M13,18H11V16H13M1,21H23L12,2L1,21Z" />
+                                        </svg>
+                                    </span>
                                 }
                                 else
                                 {
-                                    <span>✅</span>
+                                    <span class="text-success d-inline-flex align-items-center" title="Normal">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+                                            <path d="M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z" />
+                                        </svg>
+                                    </span>
                                 }
                             </div>
                             
                             <!-- Shift Badge -->
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <small class="text-muted">Shift:</small>
-                                <span class="badge bg-primary" style="font-size: 0.75rem; padding: 4px 14px;">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <small class="text-muted" style="font-size: 0.72rem;">Shift:</small>
+                                <span class="badge bg-primary" style="font-size: 0.68rem; padding: 2px 10px;">
                                     @currentShift.Replace("S", "")
                                 </span>
                             </div>
                             
                             <!-- Timer Section -->
                             <div class="d-flex justify-content-between align-items-center">
-                                <small class="text-muted">Timer:</small>
-                                <span class="badge bg-secondary font-monospace" style="font-size: 0.75rem; padding: 4px 10px;">
+                                <small class="text-muted" style="font-size: 0.72rem;">Timer:</small>
+                                <span class="badge bg-secondary font-monospace" style="font-size: 0.68rem; padding: 2px 8px;">
                                     @FormatTimer(timer)
                                 </span>
                             </div>
                             
                             <!-- Progress Bar -->
-                            <div class="mt-3">
-                                <div class="progress" style="height: 6px; border-radius: 3px;">
+                            <div class="mt-2">
+                                <div class="progress" style="height: 5px; border-radius: 3px;">
                                     <div class="progress-bar @(isError ? "bg-danger" : "bg-success")" 
                                          role="progressbar" 
                                          style="width: 100%; border-radius: 3px;"></div>
@@ -236,8 +264,8 @@
         </div>
         
         <!-- Logo SHARP di bawah -->
-        <div class="mt-4 mb-3">
-            <img src="images/sharp-pe-logo.svg" alt="SHARP Logo" style="width: 264px; height: auto;" />
+        <div class="mt-3 mb-2">
+            <img src="images/sharp-pe-logo.svg" alt="SHARP Logo" style="width: 200px; height: auto;" />
         </div>
         
         <!-- Footer -->

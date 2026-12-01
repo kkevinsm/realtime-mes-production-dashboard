@@ -182,7 +182,7 @@
     height: 100vh;
     max-width: 100vw;
     max-height: 56.25vw; /* 9/16 * 100vw */
-    background-image: url('images/dashboard-bg-3d.jpg');
+    background-image: url('images/dashboard-bg-3d.webp');
     background-size: 100% 100%;
     background-position: center center;
     background-repeat: no-repeat;

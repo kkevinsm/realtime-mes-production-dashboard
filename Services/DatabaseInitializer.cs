@@ -49,7 +49,10 @@ INSERT IGNORE INTO `shift_configuration` (`shift_name`, `start_time`, `end_time`
 VALUES
     ('Shift 1', '07:56:00', '17:00:00', 0, NOW()),
     ('Shift 2', '17:01:00', '00:25:00', 0, NOW()),
-    ('Shift 3', '00:26:00', '07:55:00', 0, NOW());
+    ('Shift 3', '00:26:00', '07:55:00', 0, NOW()),
+    ('Shift 1 (Overtime)', '08:00:00', '15:40:00', 1, NOW()),
+    ('Shift 2 (Overtime)', '15:41:00', '23:10:00', 1, NOW()),
+    ('Shift 3 (Overtime)', '23:11:00', '07:59:00', 1, NOW());
 
 CREATE TABLE IF NOT EXISTS `centralized_logs` (
     `id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,

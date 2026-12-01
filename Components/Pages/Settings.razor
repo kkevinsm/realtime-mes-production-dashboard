@@ -6,27 +6,17 @@
 <PageTitle>Settings - Shift Configuration</PageTitle>
 
 <style>
-    /* Settings page styling - follow Table.razor pattern */
+    /* Settings page styling */
     .settings-page-container {
         background: #f8f9fa;
+        min-height: calc(100vh - 2rem);
+        padding-bottom: 2rem;
     }
-    
-    /* Hide scrollbar on large screens */
+
     @@media (min-width: 1080px) {
-        html, body {
-            overflow: hidden !important;
-            height: 100vh !important;
-        }
-        
         .settings-page-container {
-            height: calc(100vh - 3rem) !important; /* 100vh minus margin top */
-            overflow: hidden !important;
-            max-height: calc(100vh - 3rem);
-        }
-        
-        .card.shadow-sm {
-            max-height: calc(100vh - 12rem);
-            overflow: hidden;
+            overflow-y: auto;
+            overflow-x: hidden;
         }
     }
     

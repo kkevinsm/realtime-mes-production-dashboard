@@ -230,17 +230,17 @@
 /* Production Header Left Top */
 .production-header-left-top {
     position: absolute !important;
-    top: 20px;
-    left: 20px;
+    top: 16px;
+    left: 16px;
     z-index: 500;
     background: rgba(255, 255, 255, 0.95);
-    padding: 20px 25px;
+    padding: 14px 18px;
     border-radius: 10px;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
 }
 
 .production-main-title {
-    font-size: 1.6rem;
+    font-size: 1.25rem;
     font-weight: 900;
     color: #0d6efd;
     margin: 0;
@@ -248,30 +248,30 @@
 }
 
 .production-main-subtitle {
-    font-size: 0.95rem;
+    font-size: 0.78rem;
     color: #6c757d;
-    margin: 5px 0 15px 0;
+    margin: 4px 0 10px 0;
     font-weight: 600;
 }
 
 .production-info-badges {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    margin-bottom: 15px;
+    gap: 6px;
+    margin-bottom: 10px;
 }
 
 .info-row {
     display: flex;
-    gap: 10px;
+    gap: 8px;
 }
 
 .info-badge {
     background: #0d6efd;
     color: white;
-    padding: 6px 14px;
+    padding: 4px 10px;
     border-radius: 6px;
-    font-size: 0.8rem;
+    font-size: 0.72rem;
     font-weight: 700;
     text-align: center;
 }
@@ -1031,33 +1031,33 @@
         gap: 10px;
     }
 
-    /* Header section - 1.2x */
+    /* Header section - compact */
     .production-header-left-top {
-        padding: 24px 30px;
-        border-radius: 12px;
+        padding: 14px 18px;
+        border-radius: 10px;
     }
 
     .production-main-title {
-        font-size: 1.92rem;
+        font-size: 1.3rem;
     }
 
     .production-main-subtitle {
-        font-size: 1.14rem;
+        font-size: 0.8rem;
     }
 
     .info-badge {
-        font-size: 0.96rem;
-        padding: 7px 17px;
-        border-radius: 7px;
+        font-size: 0.74rem;
+        padding: 4px 10px;
+        border-radius: 6px;
     }
 
     .header-legend-dot {
-        width: 21.6px;
-        height: 21.6px;
+        width: 14px;
+        height: 14px;
     }
 
     .header-legend-item span {
-        font-size: 1.02rem;
+        font-size: 0.78rem;
     }
 
     /* Process indicators - slightly smaller, centered on exact same coordinates */

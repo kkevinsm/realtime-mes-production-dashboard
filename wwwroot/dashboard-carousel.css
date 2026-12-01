@@ -1487,8 +1487,12 @@
 /* Sun Icon */
 .theme-toggle-btn .sun-icon {
     position: absolute;
-    left: 13px;
-    font-size: 1.3rem;
+    left: 6px;
+    width: 41px;
+    height: 41px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     transition: all 0.3s ease;
     z-index: 1;
 }
@@ -1500,21 +1504,25 @@
 
 .dark-mode .theme-toggle-btn .sun-icon {
     color: #95a5a6;
-    opacity: 0.3;
+    opacity: 0.45;
 }
 
 /* Moon Icon */
 .theme-toggle-btn .moon-icon {
     position: absolute;
-    right: 13px;
-    font-size: 1.2rem;
+    right: 6px;
+    width: 41px;
+    height: 41px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     transition: all 0.3s ease;
     z-index: 1;
 }
 
 .light-mode .theme-toggle-btn .moon-icon {
-    color: #95a5a6;
-    opacity: 0.3;
+    color: #6c7a89;
+    opacity: 0.55;
 }
 
 .dark-mode .theme-toggle-btn .moon-icon {

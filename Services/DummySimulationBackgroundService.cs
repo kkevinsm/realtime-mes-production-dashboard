@@ -7,13 +7,19 @@ namespace CentralizedDashboard.Services
 {
     /// <summary>
     /// Background service for portfolio/demo mode that keeps monitoring_centralized_v2
-    /// populated with fresh, realistic dummy production telemetry.
+    /// populated with fresh, realistic dummy production telemetry using the active shift prefix (S1/S2/S3).
     /// </summary>
     public class DummySimulationBackgroundService : BackgroundService
     {
         private readonly IConfiguration _configuration;
+        private readonly ShiftConfigService _shiftConfigService;
         private readonly ILogger<DummySimulationBackgroundService> _logger;
         private readonly Random _random = new();
+
+        // Active simulated error episodes: machine name -> (elapsedSeconds, targetDurationSeconds)
+        private readonly Dictionary<string, (int Elapsed, int Duration)> _activeErrorsA = new();
+        private readonly Dictionary<string, (int Elapsed, int Duration)> _activeErrorsB = new();
+        private int _tickCount = 0;
 
         private static readonly string[] Machines =
         {
@@ -45,9 +51,11 @@ namespace CentralizedDashboard.Services
 
         public DummySimulationBackgroundService(
             IConfiguration configuration,
+            ShiftConfigService shiftConfigService,
             ILogger<DummySimulationBackgroundService> logger)
         {
             _configuration = configuration;
+            _shiftConfigService = shiftConfigService;
             _logger = logger;
         }
 
@@ -60,20 +68,29 @@ namespace CentralizedDashboard.Services
                 return;
             }
 
-            var intervalSeconds = Math.Max(3, _configuration.GetValue<int>("Simulation:IntervalSeconds", 10));
+            // Heartbeat tick every 3s so Home.razor's 5-second freshness window stays alive during active errors
+            const int heartbeatSeconds = 3;
+            var counterIntervalSeconds = Math.Max(3, _configuration.GetValue<int>("Simulation:IntervalSeconds", 10));
+            var counterEveryTicks = Math.Max(1, counterIntervalSeconds / heartbeatSeconds);
+
             var connectionString = _configuration.GetConnectionString("DefaultConnection")
                 ?? "Server=localhost;Port=3306;Database=monitoring_centralized_v2;User=root;Password=rootpassword;";
 
-            _logger.LogInformation("DummySimulationBackgroundService started (interval: {Interval}s).", intervalSeconds);
+            _logger.LogInformation(
+                "DummySimulationBackgroundService started (heartbeat: {Heartbeat}s, counter interval: ~{Counter}s).",
+                heartbeatSeconds, counterEveryTicks * heartbeatSeconds);
 
-            // Wait briefly for DB readiness on container startup
-            await Task.Delay(TimeSpan.FromSeconds(3), stoppingToken);
+            await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
+
+            // Seed initial active errors so the dashboard looks alive immediately
+            EnsureMinimumActiveErrors(_activeErrorsA, 2);
+            EnsureMinimumActiveErrors(_activeErrorsB, 2);
 
             while (!stoppingToken.IsCancellationRequested)
             {
                 try
                 {
-                    await SimulateTickAsync(connectionString, stoppingToken);
+                    await SimulateTickAsync(connectionString, heartbeatSeconds, counterEveryTicks, stoppingToken);
                 }
                 catch (OperationCanceledException)
                 {
@@ -84,18 +101,98 @@ namespace CentralizedDashboard.Services
                     _logger.LogWarning("Simulation tick skipped: {Message}", ex.Message);
                 }
 
-                await Task.Delay(TimeSpan.FromSeconds(intervalSeconds), stoppingToken);
+                await Task.Delay(TimeSpan.FromSeconds(heartbeatSeconds), stoppingToken);
             }
         }
 
-        private async Task SimulateTickAsync(string connectionString, CancellationToken ct)
+        private async Task SimulateTickAsync(string connectionString, int stepSeconds, int counterEveryTicks, CancellationToken ct)
         {
             await using var conn = new MySqlConnection(connectionString);
             await conn.OpenAsync(ct);
 
             var now = DateTime.Now;
+            var shiftPrefix = _shiftConfigService.GetCurrentShift(); // "S1", "S2", or "S3"
 
-            // 1. Update Line A & Line B counters
+            // 1. Advance active machine error episodes for Line A and Line B
+            await AdvanceLineErrorsAsync(conn, "centralized_logs", _activeErrorsA, shiftPrefix, stepSeconds, now, ct);
+            await AdvanceLineErrorsAsync(conn, "centralized_logs_b", _activeErrorsB, shiftPrefix, stepSeconds, now, ct);
+
+            // 2. Update production counters & Auto Bellow telemetry periodically
+            if (_tickCount % counterEveryTicks == 0)
+            {
+                await UpdateCountersAndAutoBellowAsync(conn, now, ct);
+            }
+
+            // 3. Periodically prune old simulation rows (> 24h) to keep MySQL fast
+            if (_tickCount > 0 && _tickCount % 200 == 0)
+            {
+                await PruneOldSimulationRowsAsync(conn, ct);
+            }
+
+            _tickCount++;
+        }
+
+        private async Task AdvanceLineErrorsAsync(
+            MySqlConnection conn,
+            string tableName,
+            Dictionary<string, (int Elapsed, int Duration)> activeErrors,
+            string shiftPrefix,
+            int stepSeconds,
+            DateTime now,
+            CancellationToken ct)
+        {
+            var completed = new List<string>();
+            var keys = activeErrors.Keys.ToList();
+
+            foreach (var machine in keys)
+            {
+                var (elapsed, duration) = activeErrors[machine];
+                var nextElapsed = elapsed + stepSeconds;
+                var fullName = $"{shiftPrefix} - {machine}";
+
+                if (nextElapsed >= duration)
+                {
+                    // Resolve error back to 0
+                    await InsertMachineLogAsync(conn, tableName, fullName, 0, now, ct);
+                    completed.Add(machine);
+                }
+                else
+                {
+                    activeErrors[machine] = (nextElapsed, duration);
+                    await InsertMachineLogAsync(conn, tableName, fullName, nextElapsed, now, ct);
+                }
+            }
+
+            foreach (var machine in completed)
+            {
+                activeErrors.Remove(machine);
+            }
+
+            // Keep 1-3 realistic active errors running per line
+            int desiredCount = _random.Next(1, 4);
+            if (activeErrors.Count < desiredCount)
+            {
+                EnsureMinimumActiveErrors(activeErrors, desiredCount);
+            }
+        }
+
+        private void EnsureMinimumActiveErrors(Dictionary<string, (int Elapsed, int Duration)> activeErrors, int targetCount)
+        {
+            int guard = 0;
+            while (activeErrors.Count < targetCount && guard < 20)
+            {
+                guard++;
+                var candidate = Machines[_random.Next(Machines.Length)];
+                if (!activeErrors.ContainsKey(candidate))
+                {
+                    // Realistic error episode between 18 and 48 seconds
+                    activeErrors[candidate] = (0, _random.Next(18, 49));
+                }
+            }
+        }
+
+        private async Task UpdateCountersAndAutoBellowAsync(MySqlConnection conn, DateTime now, CancellationToken ct)
+        {
             int counterA = await GetLatestIntAsync(conn, "SELECT counter FROM counter_output_a ORDER BY date_time DESC LIMIT 1", 412, ct);
             int counterB = await GetLatestIntAsync(conn, "SELECT counter FROM counter_output_b ORDER BY date_time DESC LIMIT 1", 389, ct);
             int targetA = await GetLatestIntAsync(conn, "SELECT target FROM target_plan_a ORDER BY date_time DESC LIMIT 1", 500, ct);
@@ -109,7 +206,6 @@ namespace CentralizedDashboard.Services
             await ExecuteAsync(conn, "INSERT INTO difference_a (difference, date_time) VALUES (@val, @dt)", counterA - targetA, now, ct);
             await ExecuteAsync(conn, "INSERT INTO difference_b (difference, date_time) VALUES (@val, @dt)", counterB - targetB, now, ct);
 
-            // Ensure target_plan has a row for today
             await ExecuteAsync(conn,
                 "INSERT INTO target_plan_a (target, date_time) SELECT @val, @dt FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM target_plan_a WHERE DATE(date_time) = CURDATE())",
                 targetA, now, ct);
@@ -117,16 +213,6 @@ namespace CentralizedDashboard.Services
                 "INSERT INTO target_plan_b (target, date_time) SELECT @val, @dt FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM target_plan_b WHERE DATE(date_time) = CURDATE())",
                 targetB, now, ct);
 
-            // 2. Simulate 1 random machine log on Line A and 1 on Line B
-            var machineA = Machines[_random.Next(Machines.Length)];
-            var machineB = Machines[_random.Next(Machines.Length)];
-            int timerA = _random.Next(100) < 25 ? _random.Next(15, 95) : 0;
-            int timerB = _random.Next(100) < 25 ? _random.Next(15, 95) : 0;
-
-            await InsertMachineLogAsync(conn, "centralized_logs", machineA, timerA, now, ct);
-            await InsertMachineLogAsync(conn, "centralized_logs_b", machineB, timerB, now, ct);
-
-            // 3. Simulate Auto Bellow System telemetry
             float cycleTime = (float)Math.Round(11.5 + _random.NextDouble() * 3.0, 2);
             double s1Torque = Math.Round(42.0 + _random.NextDouble() * 14.0, 2);
             double s1Droop = Math.Round(1.2 + _random.NextDouble() * 0.9, 2);
@@ -154,6 +240,21 @@ namespace CentralizedDashboard.Services
             abCmd.Parameters.AddWithValue("@threshold", threshold);
             abCmd.Parameters.AddWithValue("@judgement", judgement);
             await abCmd.ExecuteNonQueryAsync(ct);
+        }
+
+        private static async Task PruneOldSimulationRowsAsync(MySqlConnection conn, CancellationToken ct)
+        {
+            const string pruneSql = @"
+                DELETE FROM centralized_logs WHERE waktu < DATE_SUB(NOW(), INTERVAL 24 HOUR);
+                DELETE FROM centralized_logs_b WHERE waktu < DATE_SUB(NOW(), INTERVAL 24 HOUR);
+                DELETE FROM counter_output_a WHERE date_time < DATE_SUB(NOW(), INTERVAL 24 HOUR);
+                DELETE FROM counter_output_b WHERE date_time < DATE_SUB(NOW(), INTERVAL 24 HOUR);
+                DELETE FROM difference_a WHERE date_time < DATE_SUB(NOW(), INTERVAL 24 HOUR);
+                DELETE FROM difference_b WHERE date_time < DATE_SUB(NOW(), INTERVAL 24 HOUR);
+                DELETE FROM auto_bellow_system WHERE created_at < DATE_SUB(NOW(), INTERVAL 24 HOUR);";
+
+            await using var cmd = new MySqlCommand(pruneSql, conn);
+            await cmd.ExecuteNonQueryAsync(ct);
         }
 
         private static async Task<int> GetLatestIntAsync(MySqlConnection conn, string sql, int fallback, CancellationToken ct)

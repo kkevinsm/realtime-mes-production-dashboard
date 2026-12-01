@@ -903,77 +903,78 @@
         right: 30px;
     }
 
-    /* Titles - 1.2x */
+    /* Titles - Compact for 1400px-1899px so LINE A & LINE B both fit in 100vh */
     .line-title-label {
-        font-size: 3rem;
-        letter-spacing: 3.6px;
-        margin-bottom: 14px;
-    }
-
-    .line-model-label {
-        font-size: 1.44rem;
-        margin-top: -24px;
+        font-size: 1.85rem;
+        letter-spacing: 2px;
         margin-bottom: 10px;
     }
 
-    /* Counter card - 1.2x */
+    .line-model-label {
+        font-size: 0.95rem;
+        margin-top: -14px;
+        margin-bottom: 6px;
+    }
+
+    /* Counter card */
     .summary-card-counter {
-        padding: 14px;
-        border-radius: 14px;
-        border: 2.4px solid #0d6efd;
+        padding: 8px 10px;
+        border-radius: 10px;
+        border: 2px solid #0d6efd;
     }
 
     .counter-value {
-        font-size: 3rem;
-        margin-top: 14px;
-        margin-bottom: 7px;
+        font-size: 2rem;
+        margin-top: 4px;
+        margin-bottom: 4px;
     }
 
     .counter-badge {
-        font-size: 0.6rem;
-        padding: 7px 12px;
-        border-radius: 14px;
+        font-size: 0.55rem;
+        padding: 4px 10px;
+        border-radius: 10px;
+        margin-top: 0;
     }
 
-    /* Target plan and difference cards - 1.2x */
+    /* Target plan and difference cards */
     .summary-card-plan,
     .summary-card-difference {
-        min-width: 156px;
-        max-width: 156px;
-        padding: 7px 12px;
-        border-radius: 14px;
-        border: 2.4px solid #0d6efd;
+        min-width: 118px;
+        max-width: 118px;
+        padding: 6px 8px;
+        border-radius: 10px;
+        border: 2px solid #0d6efd;
     }
 
     .plan-label,
     .difference-label {
-        font-size: 0.78rem;
-        margin-top: 5px;
-        margin-bottom: -5px;
+        font-size: 0.65rem;
+        margin-top: 2px;
+        margin-bottom: 0;
     }
 
     .plan-value,
     .difference-value {
-        font-size: 2.4rem;
-        margin-top: 12px;
-        margin-bottom: 7px;
+        font-size: 1.55rem;
+        margin-top: 4px;
+        margin-bottom: 4px;
     }
 
     .plan-badge,
     .difference-badge {
-        font-size: 0.6rem;
-        padding: 7px 12px;
-        border-radius: 14px;
-        margin-top: -10px;
+        font-size: 0.55rem;
+        padding: 4px 10px;
+        border-radius: 10px;
+        margin-top: 0;
     }
 
-    /* Process/machine stop cards - 1.2x */
+    /* Process/machine stop cards */
     .summary-card-new {
-        min-width: 156px;
-        max-width: 156px;
-        padding: 7px 12px;
-        border-radius: 14px;
-        border: 2.4px solid transparent;
+        min-width: 118px;
+        max-width: 118px;
+        padding: 6px 8px;
+        border-radius: 10px;
+        border: 2px solid transparent;
     }
 
     .summary-card-new.process-stop {
@@ -985,27 +986,27 @@
     }
 
     .summary-card-label {
-        font-size: 0.78rem;
-        margin-top: 5px;
-        margin-bottom: -5px;
+        font-size: 0.65rem;
+        margin-top: 2px;
+        margin-bottom: 0;
     }
 
     .summary-card-number {
-        font-size: 2.4rem;
-        margin-top: 12px;
-        margin-bottom: 7px;
+        font-size: 1.55rem;
+        margin-top: 4px;
+        margin-bottom: 4px;
     }
 
     .summary-card-badge {
-        font-size: 0.6rem;
-        padding: 7px 12px;
-        border-radius: 14px;
-        margin-top: -5px;
+        font-size: 0.55rem;
+        padding: 4px 10px;
+        border-radius: 10px;
+        margin-top: 0;
     }
 
-    /* Gap between cards - 1.2x */
+    /* Gap between cards */
     .summary-cards-row {
-        gap: 18px;
+        gap: 10px;
     }
 
     /* Header section - 1.2x */
@@ -1037,29 +1038,29 @@
         font-size: 1.02rem;
     }
 
-    /* Process indicators - 1.2x */
+    /* Process indicators - slightly smaller, centered on exact same coordinates */
     .process-indicator-dot {
-        width: 26.4px;
-        height: 26.4px;
-        border: 3.6px solid white;
-        margin-left: -13.2px;
-        margin-top: -13.2px;
+        width: 20px;
+        height: 20px;
+        border: 3px solid white;
+        margin-left: -10px;
+        margin-top: -10px;
     }
 
     .process-label-tag {
-        padding: 7px 17px;
-        font-size: 0.9rem;
-        border-radius: 24px;
+        padding: 4px 11px;
+        font-size: 0.78rem;
+        border-radius: 20px;
     }
 
     .label-text {
-        font-size: 0.84rem;
+        font-size: 0.74rem;
     }
 
     .label-timer {
-        font-size: 0.78rem;
-        padding: 2.4px 9.6px;
-        border-radius: 14.4px;
+        font-size: 0.68rem;
+        padding: 1.5px 7px;
+        border-radius: 12px;
     }
 
     /* Logo - 1.2x */

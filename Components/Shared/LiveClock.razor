@@ -1,0 +1,23 @@
+@implements IDisposable
+
+@DateTime.Now.ToString(Format)
+
+@code {
+    [Parameter]
+    public string Format { get; set; } = "HH:mm:ss";
+
+    private System.Threading.Timer? _timer;
+
+    protected override void OnInitialized()
+    {
+        _timer = new System.Threading.Timer(_ =>
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }, null, 1000, 1000);
+    }
+
+    public void Dispose()
+    {
+        _timer?.Dispose();
+    }
+}

@@ -30,7 +30,6 @@
 
 <div class="dashboard-carousel @(sidebarExpanded ? "sidebar-expanded" : "")"
      @onpointerdown="OnPointerDown"
-     @onpointermove="OnPointerMove"
      @onpointerup="OnPointerUp"
      @onpointercancel="OnPointerUp">
     <div class="carousel-container" style="transform: translateX(-@((currentPage * 100).ToString(System.Globalization.CultureInfo.InvariantCulture))%);">
@@ -51,7 +50,7 @@
                         Shift: <strong>@currentShift.Replace("S", "")</strong>
                     </span>
                     <span class="badge bg-primary text-light border p-2 fs-6">
-                        🕒 @DateTime.Now.ToString("HH:mm:ss")
+                        🕒 <LiveClock />
                     </span>
                 </div>
                 <div class="badge bg-primary text-light border p-2 fs-6 d-block mb-1">
@@ -272,7 +271,7 @@
                             </div>
                             <div class="info-row">
                                 <span class="info-badge date">@DateTime.Now.ToString("dd/MM/yyyy")</span>
-                                <span class="info-badge time">@DateTime.Now.ToString("HH:mm:ss")</span>
+                                <span class="info-badge time"><LiveClock /></span>
                             </div>
                         </div>
                         
@@ -1302,16 +1301,23 @@
         return "0";
     }
 
-    protected override void OnInitialized()
-    {
-        LoadData();
+    private readonly System.Threading.SemaphoreSlim _loadLock = new(1, 1);
+    private bool _disposed = false;
 
-        // Timer untuk update data setiap 1 detik
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDataAsync();
+
+        // Timer untuk update data setiap 2 detik (non-blocking & anti-overlap)
         timer = new System.Threading.Timer(async _ =>
         {
-            LoadData();
-            await InvokeAsync(StateHasChanged);
-        }, null, 0, 1000);
+            if (_disposed) return;
+            await LoadDataAsync();
+            if (!_disposed)
+            {
+                await InvokeAsync(StateHasChanged);
+            }
+        }, null, 2000, 2000);
     }
     
     // Auto-reload page function
@@ -1328,131 +1334,103 @@
         }
     }
 
-    private void LoadData()
+    private async Task LoadDataAsync()
     {
+        if (!await _loadLock.WaitAsync(0))
+        {
+            return;
+        }
+
         try
         {
-            // Always load Line A data from centralized_logs (for Page 2)
-            logsLineA = ServiceKita.GetLatestLogs();
-            
-            // Always load Line B data from centralized_logs_b (for Page 2)
-            logsLineB = ServiceKita.GetLatestLogsLineB();
-            
-            // Load logs based on selected line for Page 1
-            if (selectedLine == "A")
-            {
-                logs = logsLineA;
-            }
-            else
-            {
-                logs = logsLineB;
-            }
-            
-            // Update last successful data load time
+            // Single async MySQL connection & batch round-trip for all dashboard data
+            var snapshot = await ServiceKita.GetDashboardSnapshotAsync();
+
+            logsLineA = snapshot.LogsLineA;
+            logsLineB = snapshot.LogsLineB;
+            logs = selectedLine == "A" ? logsLineA : logsLineB;
+
             if (logs != null && logs.Any())
             {
                 lastSuccessfulDataLoad = DateTime.Now;
             }
-            
-            // Load model name from database
-            var modelData = ServiceKita.GetLatestModelName();
-            if (modelData != null)
+
+            if (snapshot.ModelName != null)
             {
-                if (!string.IsNullOrEmpty(modelData.model_a))
+                if (!string.IsNullOrEmpty(snapshot.ModelName.model_a))
                 {
-                    modelLineA = modelData.model_a;
+                    modelLineA = snapshot.ModelName.model_a;
                 }
-                if (!string.IsNullOrEmpty(modelData.model_b))
+                if (!string.IsNullOrEmpty(snapshot.ModelName.model_b))
                 {
-                    modelLineB = modelData.model_b;
+                    modelLineB = snapshot.ModelName.model_b;
                 }
             }
-            
-            // Load counter data from database (real-time) - HANYA UPDATE JIKA ID BERUBAH
-            var newCounterA = ServiceKita.GetLatestCounterA();
-            if (newCounterA != null && newCounterA.id != lastCounterIdA)
+
+            if (snapshot.CounterLineA != null && snapshot.CounterLineA.id != lastCounterIdA)
             {
-                counterLineA = newCounterA;
-                lastCounterIdA = newCounterA.id;
+                counterLineA = snapshot.CounterLineA;
+                lastCounterIdA = snapshot.CounterLineA.id;
             }
-            
-            var newCounterB = ServiceKita.GetLatestCounterB();
-            if (newCounterB != null && newCounterB.id != lastCounterIdB)
+
+            if (snapshot.CounterLineB != null && snapshot.CounterLineB.id != lastCounterIdB)
             {
-                counterLineB = newCounterB;
-                lastCounterIdB = newCounterB.id;
+                counterLineB = snapshot.CounterLineB;
+                lastCounterIdB = snapshot.CounterLineB.id;
             }
-            
-            // Load difference data from database (real-time) - HANYA UPDATE JIKA ID BERUBAH
-            var newDifferenceA = ServiceKita.GetLatestDifferenceA();
-            if (newDifferenceA != null && newDifferenceA.id != lastDifferenceIdA)
+
+            if (snapshot.DifferenceLineA != null && snapshot.DifferenceLineA.id != lastDifferenceIdA)
             {
-                differenceLineA = newDifferenceA;
-                lastDifferenceIdA = newDifferenceA.id;
+                differenceLineA = snapshot.DifferenceLineA;
+                lastDifferenceIdA = snapshot.DifferenceLineA.id;
             }
-            
-            var newDifferenceB = ServiceKita.GetLatestDifferenceB();
-            if (newDifferenceB != null && newDifferenceB.id != lastDifferenceIdB)
+
+            if (snapshot.DifferenceLineB != null && snapshot.DifferenceLineB.id != lastDifferenceIdB)
             {
-                differenceLineB = newDifferenceB;
-                lastDifferenceIdB = newDifferenceB.id;
+                differenceLineB = snapshot.DifferenceLineB;
+                lastDifferenceIdB = snapshot.DifferenceLineB.id;
             }
-            
-            // Load target plan data from database (real-time) - HANYA UPDATE JIKA ID BERUBAH
-            var newTargetPlanA = ServiceKita.GetLatestTargetPlanA();
-            if (newTargetPlanA != null && newTargetPlanA.id != lastTargetPlanIdA)
+
+            if (snapshot.TargetPlanLineA != null && snapshot.TargetPlanLineA.id != lastTargetPlanIdA)
             {
-                targetPlanLineA = newTargetPlanA;
-                lastTargetPlanIdA = newTargetPlanA.id;
+                targetPlanLineA = snapshot.TargetPlanLineA;
+                lastTargetPlanIdA = snapshot.TargetPlanLineA.id;
             }
-            
-            var newTargetPlanB = ServiceKita.GetLatestTargetPlanB();
-            if (newTargetPlanB != null && newTargetPlanB.id != lastTargetPlanIdB)
+
+            if (snapshot.TargetPlanLineB != null && snapshot.TargetPlanLineB.id != lastTargetPlanIdB)
             {
-                targetPlanLineB = newTargetPlanB;
-                lastTargetPlanIdB = newTargetPlanB.id;
+                targetPlanLineB = snapshot.TargetPlanLineB;
+                lastTargetPlanIdB = snapshot.TargetPlanLineB.id;
             }
-            
-            // Load manual status data for Auto Bellow Error Line A (real-time)
-            var newManualStatusA = ServiceKita.GetLatestManualStatusA();
-            if (newManualStatusA != null && newManualStatusA.id != lastManualStatusIdA)
+
+            if (snapshot.ManualStatusLineA != null)
             {
-                manualStatusLineA = newManualStatusA;
-                lastManualStatusIdA = newManualStatusA.id;
+                manualStatusLineA = snapshot.ManualStatusLineA;
+                lastManualStatusIdA = snapshot.ManualStatusLineA.id;
             }
-            else if (newManualStatusA != null)
+
+            if (snapshot.ManualStatusLineB != null)
             {
-                // Update data even if ID hasn't changed (for is_manual_mode changes)
-                manualStatusLineA = newManualStatusA;
+                manualStatusLineB = snapshot.ManualStatusLineB;
+                lastManualStatusIdB = snapshot.ManualStatusLineB.id;
             }
-            
-            // Load manual status data for Auto Bellow Error Line B (real-time)
-            var newManualStatusB = ServiceKita.GetLatestManualStatusB();
-            if (newManualStatusB != null && newManualStatusB.id != lastManualStatusIdB)
-            {
-                manualStatusLineB = newManualStatusB;
-                lastManualStatusIdB = newManualStatusB.id;
-            }
-            else if (newManualStatusB != null)
-            {
-                // Update data even if ID hasn't changed (for is_manual_mode changes)
-                manualStatusLineB = newManualStatusB;
-            }
-            
-            // Get shift from ShiftConfigService (real-time based, not from database)
+
             currentShift = ShiftConfig.GetCurrentShift();
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"❌ LoadData Error: {ex.Message}");
+            Console.WriteLine($"❌ LoadDataAsync Error: {ex.Message}");
             
-            // Jika data timeout (tidak ada update > 10 detik), force reload page
             var timeSinceLastLoad = (DateTime.Now - lastSuccessfulDataLoad).TotalSeconds;
             if (timeSinceLastLoad > DATA_TIMEOUT_SECONDS)
             {
                 Console.WriteLine($"⚠️ Data timeout detected ({timeSinceLastLoad}s). Force reloading...");
-                _ = AutoReloadPage(); // Fire and forget
+                _ = AutoReloadPage();
             }
+        }
+        finally
+        {
+            _loadLock.Release();
         }
     }
     
@@ -1519,11 +1497,6 @@
         swipeStartX = e.ClientX;
     }
 
-    private void OnPointerMove(Microsoft.AspNetCore.Components.Web.PointerEventArgs e)
-    {
-        // Opsional: bisa dipakai nanti untuk animasi drag live
-    }
-
     private void OnPointerUp(Microsoft.AspNetCore.Components.Web.PointerEventArgs e)
     {
         if (swipeStartX == null)
@@ -1545,7 +1518,9 @@
 
     public void Dispose()
     {
+        _disposed = true;
         timer?.Dispose();
+        _loadLock.Dispose();
     }
 
     private void OnProcessClicked(string processName, string line)

@@ -18,6 +18,75 @@ namespace CentralizedDashboard.Services
                 ?? "Server=localhost;Port=3306;Database=monitoring_centralized_v2;User=root;Password=rootpassword;";
         }
 
+        // Batch async query: fetches all dashboard data in a single MySQL connection & round-trip
+        public async Task<DashboardSnapshot> GetDashboardSnapshotAsync()
+        {
+            const string sql = @"
+                SELECT t1.*
+                FROM centralized_logs t1
+                INNER JOIN (
+                    SELECT nama_mesin_proses, MAX(waktu) AS latest_time
+                    FROM centralized_logs
+                    GROUP BY nama_mesin_proses
+                ) t2
+                ON t1.nama_mesin_proses = t2.nama_mesin_proses
+                AND t1.waktu = t2.latest_time
+                ORDER BY t1.waktu DESC;
+
+                SELECT t1.*
+                FROM centralized_logs_b t1
+                INNER JOIN (
+                    SELECT nama_mesin_proses, MAX(waktu) AS latest_time
+                    FROM centralized_logs_b
+                    GROUP BY nama_mesin_proses
+                ) t2
+                ON t1.nama_mesin_proses = t2.nama_mesin_proses
+                AND t1.waktu = t2.latest_time
+                ORDER BY t1.waktu DESC;
+
+                SELECT
+                    (SELECT model_a FROM model_name_a ORDER BY id DESC LIMIT 1) AS model_a,
+                    (SELECT model_b FROM model_name_b ORDER BY id DESC LIMIT 1) AS model_b;
+
+                SELECT id, counter, date_time FROM counter_output_a ORDER BY date_time DESC LIMIT 1;
+                SELECT id, counter, date_time FROM counter_output_b ORDER BY date_time DESC LIMIT 1;
+                SELECT id, difference, date_time FROM difference_a ORDER BY date_time DESC LIMIT 1;
+                SELECT id, difference, date_time FROM difference_b ORDER BY date_time DESC LIMIT 1;
+                SELECT id, target, date_time FROM target_plan_a ORDER BY date_time DESC LIMIT 1;
+                SELECT id, target, date_time FROM target_plan_b ORDER BY date_time DESC LIMIT 1;
+
+                SELECT id, process_name, is_manual_mode, manual_started_at, updated_at
+                FROM machine_manual_status_a
+                WHERE process_name = 'Auto Bellow Error'
+                ORDER BY updated_at DESC LIMIT 1;
+
+                SELECT id, process_name, is_manual_mode, manual_started_at, updated_at
+                FROM machine_manual_status_b
+                WHERE process_name = 'Auto Bellow Error'
+                ORDER BY updated_at DESC LIMIT 1;";
+
+            await using var connection = new MySqlConnection(connectionString);
+            await connection.OpenAsync();
+
+            using var multi = await connection.QueryMultipleAsync(sql);
+            var snapshot = new DashboardSnapshot
+            {
+                LogsLineA = (await multi.ReadAsync<ErrorLog>()).ToList(),
+                LogsLineB = (await multi.ReadAsync<ErrorLog>()).ToList(),
+                ModelName = await multi.ReadFirstOrDefaultAsync<ModelName>(),
+                CounterLineA = await multi.ReadFirstOrDefaultAsync<CounterOutput>(),
+                CounterLineB = await multi.ReadFirstOrDefaultAsync<CounterOutput>(),
+                DifferenceLineA = await multi.ReadFirstOrDefaultAsync<Difference>(),
+                DifferenceLineB = await multi.ReadFirstOrDefaultAsync<Difference>(),
+                TargetPlanLineA = await multi.ReadFirstOrDefaultAsync<TargetPlan>(),
+                TargetPlanLineB = await multi.ReadFirstOrDefaultAsync<TargetPlan>(),
+                ManualStatusLineA = await multi.ReadFirstOrDefaultAsync<ManualStatus>(),
+                ManualStatusLineB = await multi.ReadFirstOrDefaultAsync<ManualStatus>()
+            };
+
+            return snapshot;
+        }
+
         // ✅ MASIH DIPAKAI - untuk Dashboard.razor (status mesin real-time)
         public List<ErrorLog> GetLatestLogs()
         {

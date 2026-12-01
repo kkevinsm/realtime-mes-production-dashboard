@@ -329,15 +329,15 @@
 }
 
 .process-indicator-dot {
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
-    border: 3px solid white;
+    border: 2.5px solid white;
     box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
     transition: all 0.3s ease;
     /* Center the dot at the position */
-    margin-left: -11px;
-    margin-top: -11px;
+    margin-left: -9px;
+    margin-top: -9px;
     position: relative;
 }
 
@@ -362,15 +362,15 @@
 /* Process Label Tag */
 .process-label-tag {
     position: absolute;
-    left: 16px;
+    left: 14px;
     top: 0;
     transform: translateY(-50%);
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 14px;
+    gap: 6px;
+    padding: 4px 10px;
     border-radius: 20px;
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     font-weight: 700;
     white-space: nowrap;
     z-index: 15;
@@ -512,7 +512,29 @@
     }
 }
 
-/* Summary Cards - New Design - FIXED POSITION */
+/* Summary Cards - Compact base sizing for all desktop/laptop widths */
+.slide2-right-summary {
+    transform-origin: top right;
+}
+
+@media (max-height: 940px) {
+    .slide2-right-summary {
+        transform: scale(0.86);
+    }
+}
+
+@media (max-height: 820px) {
+    .slide2-right-summary {
+        transform: scale(0.76);
+    }
+}
+
+@media (max-height: 720px) {
+    .slide2-right-summary {
+        transform: scale(0.66);
+    }
+}
+
 .line-summary-container {
     position: absolute;
     z-index: 100;
@@ -529,43 +551,43 @@
     right: 30px; /* LINE B paling atas */
 }
 
-/* Titles - DEFAULT 1.15x */
+/* Titles */
 .line-title-label {
-    font-size: 2.875rem; /* 2.5rem × 1.15 */
+    font-size: 1.85rem;
     font-weight: 900;
     color: #0d6efd;
     text-align: right;
-    margin-bottom: 14px; /* 12px × 1.15 */
-    letter-spacing: 3.45px; /* 3px × 1.15 */
+    margin-bottom: 10px;
+    letter-spacing: 2px;
     text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .line-model-label {
-    font-size: 1.38rem; /* 1.2rem × 1.15 */
+    font-size: 0.95rem;
     font-weight: 700;
     color: #dc3545;
     text-align: right;
-    margin-top: -23px; /* -20px × 1.15 */
-    margin-bottom: 9px; /* 8px × 1.15 */
-    letter-spacing: 1.15px; /* 1px × 1.15 */
+    margin-top: -14px;
+    margin-bottom: 6px;
+    letter-spacing: 1px;
 }
 
 .summary-cards-row {
     display: flex;
-    gap: 17px; /* 15px × 1.15 */
+    gap: 10px;
 }
 
-/* Process / Machine Stop Cards - DEFAULT 1.15x */
+/* Process / Machine Stop Cards */
 .summary-card-new {
     background: rgba(255, 255, 255, 0.97);
-    border-radius: 13.8px; /* 12px × 1.15 */
-    padding: 6.9px 11.5px; /* 6px 10px × 1.15 */
+    border-radius: 10px;
+    padding: 6px 8px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-    min-width: 149.5px; /* 130px × 1.15 */
-    max-width: 149.5px;
+    min-width: 116px;
+    max-width: 116px;
     text-align: center;
     transition: all 0.3s ease;
-    border: 2.3px solid transparent; /* 2px × 1.15 */
+    border: 2px solid transparent;
 }
 
 .summary-card-new:hover {
@@ -582,12 +604,12 @@
 }
 
 .summary-card-label {
-    font-size: 0.75rem; /* 0.65rem × 1.15 */
+    font-size: 0.65rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.575px; /* 0.5px × 1.15 */
-    margin-bottom: -4.6px;
-    margin-top: 4.6px;
+    letter-spacing: 0.5px;
+    margin-bottom: 0;
+    margin-top: 2px;
 }
 
 .summary-card-new.process-stop .summary-card-label {
@@ -599,11 +621,11 @@
 }
 
 .summary-card-number {
-    font-size: 2.3rem; /* 2rem × 1.15 */
+    font-size: 1.55rem;
     font-weight: 900;
     line-height: 1;
-    margin-top: 11.5px;
-    margin-bottom: 6.9px;
+    margin-top: 4px;
+    margin-bottom: 4px;
 }
 
 .summary-card-new.process-stop .summary-card-number {
@@ -617,22 +639,22 @@
 .summary-card-badge {
     background: #0d6efd;
     color: white;
-    font-size: 0.575rem; /* 0.5rem × 1.15 */
+    font-size: 0.55rem;
     font-weight: 700;
-    padding: 6.9px 11.5px; /* 6px 10px × 1.15 */
-    border-radius: 13.8px; /* 12px × 1.15 */
+    padding: 4px 10px;
+    border-radius: 10px;
     display: inline-block;
-    margin-top: -4.6px;
+    margin-top: 0;
 }
 
-/* Counter Card - DEFAULT 1.15x */
+/* Counter Card */
 .summary-card-counter {
     background: rgba(255, 255, 255, 0.97);
-    border-radius: 13.8px; /* 12px × 1.15 */
-    padding: 13.8px; /* 12px × 1.15 */
+    border-radius: 10px;
+    padding: 8px 10px;
     text-align: center;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-    border: 2.3px solid #0d6efd; /* 2px × 1.15 */
+    border: 2px solid #0d6efd;
     transition: all 0.3s ease;
 }
 
@@ -642,36 +664,36 @@
 }
 
 .counter-value {
-    font-size: 2.875rem; /* 2.5rem × 1.15 */
+    font-size: 2rem;
     font-weight: 900;
     color: #0d6efd;
     line-height: 1;
-    margin-top: 13.8px;
-    margin-bottom: 6.9px;
+    margin-top: 4px;
+    margin-bottom: 4px;
 }
 
 .counter-badge {
     background: #0d6efd;
     color: white;
-    font-size: 0.575rem; /* 0.5rem × 1.15 */
+    font-size: 0.55rem;
     font-weight: 700;
-    padding: 6.9px 11.5px; /* 6px 10px × 1.15 */
-    border-radius: 13.8px; /* 12px × 1.15 */
+    padding: 4px 10px;
+    border-radius: 10px;
     display: inline-block;
-    margin-top: -4.6px;
+    margin-top: 0;
 }
 
-/* Target Plan Card - DEFAULT 1.15x */
+/* Target Plan Card */
 .summary-card-plan {
     background: rgba(255, 255, 255, 0.97);
-    border-radius: 13.8px; /* 12px × 1.15 */
-    padding: 6.9px 11.5px; /* 6px 10px × 1.15 */
+    border-radius: 10px;
+    padding: 6px 8px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-    min-width: 149.5px; /* 130px × 1.15 */
-    max-width: 149.5px;
+    min-width: 116px;
+    max-width: 116px;
     text-align: center;
     transition: all 0.3s ease;
-    border: 2.3px solid #0d6efd; /* 2px × 1.15 */
+    border: 2px solid #0d6efd;
 }
 
 .summary-card-plan:hover {
@@ -680,46 +702,46 @@
 }
 
 .plan-label {
-    font-size: 0.75rem; /* 0.65rem × 1.15 */
+    font-size: 0.65rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.575px; /* 0.5px × 1.15 */
+    letter-spacing: 0.5px;
     color: #0d6efd;
-    margin-bottom: -4.6px;
-    margin-top: 4.6px;
+    margin-bottom: 0;
+    margin-top: 2px;
 }
 
 .plan-value {
-    font-size: 2.3rem; /* 2rem × 1.15 */
+    font-size: 1.55rem;
     font-weight: 900;
     line-height: 1;
-    margin-top: 11.5px;
-    margin-bottom: 6.9px;
+    margin-top: 4px;
+    margin-bottom: 4px;
     color: #0d6efd;
 }
 
 .plan-badge {
     background: #0d6efd;
     color: white;
-    font-size: 0.575rem; /* 0.5rem × 1.15 */
+    font-size: 0.55rem;
     font-weight: 700;
-    padding: 6.9px 11.5px; /* 6px 10px × 1.15 */
-    border-radius: 13.8px; /* 12px × 1.15 */
+    padding: 4px 10px;
+    border-radius: 10px;
     display: inline-block;
-    margin-top: -9.2px; /* -8px × 1.15 */
+    margin-top: 0;
 }
 
-/* Difference Card - DEFAULT 1.15x */
+/* Difference Card */
 .summary-card-difference {
     background: rgba(255, 255, 255, 0.97);
-    border-radius: 13.8px; /* 12px × 1.15 */
-    padding: 6.9px 11.5px; /* 6px 10px × 1.15 */
+    border-radius: 10px;
+    padding: 6px 8px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-    min-width: 149.5px; /* 130px × 1.15 */
-    max-width: 149.5px;
+    min-width: 116px;
+    max-width: 116px;
     text-align: center;
     transition: all 0.3s ease;
-    border: 2.3px solid #0d6efd; /* 2px × 1.15 */
+    border: 2px solid #0d6efd;
 }
 
 .summary-card-difference:hover {
@@ -728,33 +750,33 @@
 }
 
 .difference-label {
-    font-size: 0.75rem; /* 0.65rem × 1.15 */
+    font-size: 0.65rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.575px; /* 0.5px × 1.15 */
+    letter-spacing: 0.5px;
     color: #0d6efd;
-    margin-bottom: -4.6px;
-    margin-top: 4.6px;
+    margin-bottom: 0;
+    margin-top: 2px;
 }
 
 .difference-value {
-    font-size: 2.3rem; /* 2rem × 1.15 */
+    font-size: 1.55rem;
     font-weight: 900;
     line-height: 1;
-    margin-top: 11.5px;
-    margin-bottom: 6.9px;
+    margin-top: 4px;
+    margin-bottom: 4px;
     color: #0d6efd;
 }
 
 .difference-badge {
     background: #0d6efd;
     color: white;
-    font-size: 0.575rem; /* 0.5rem × 1.15 */
+    font-size: 0.55rem;
     font-weight: 700;
-    padding: 6.9px 11.5px; /* 6px 10px × 1.15 */
-    border-radius: 13.8px; /* 12px × 1.15 */
+    padding: 4px 10px;
+    border-radius: 10px;
     display: inline-block;
-    margin-top: -9.2px; /* -8px × 1.15 */
+    margin-top: 0;
 }
 
 /* Logo and Production Badge */

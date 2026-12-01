@@ -10,8 +10,8 @@
 
 <PageTitle>Monitoring Dashboard</PageTitle>
 
-<link rel="stylesheet" href="home-responsive.css?v=20261201-6" />
-<link rel="stylesheet" href="dashboard-carousel.css?v=20261201-6" />
+<link rel="stylesheet" href="home-responsive.css?v=20261201-7" />
+<link rel="stylesheet" href="dashboard-carousel.css?v=20261201-7" />
 
 <!-- Carousel Navigation -->
 <button class="carousel-nav prev @(sidebarExpanded ? "sidebar-expanded" : "")" @onclick="PreviousPage" disabled="@(currentPage == 0)">
@@ -283,10 +283,7 @@
             <!-- Production Line Container - Full Page -->
                 <div class="production-line-container">
                     
-                    <!-- Content Wrapper with Fixed Aspect Ratio -->
-                    <div class="production-content-wrapper">
-                    
-                    <!-- Header Left Top -->
+                    <!-- Header Left Top (Pinned to full viewport left edge) -->
                     <div class="production-header-left-top" style="position: absolute; z-index: 500;">
                         <h1 class="production-main-title">CENTRALIZED</h1>
                         <h1 class="production-main-title">MONITORING SYSTEM</h1>
@@ -315,6 +312,9 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- Content Wrapper with Fixed 16:9 Aspect Ratio (Locks 48 indicators to 3D map) -->
+                    <div class="production-content-wrapper">
                     
                     <div class="production-line-overlay"></div>
         
@@ -411,8 +411,10 @@
                         </div>
                         lineBIndex++;
                     }
+                    </div>
+                    <!-- End Content Wrapper -->
                     
-                    <!-- Summary Cards Container (RIGHT SIDE) -->
+                    <!-- Summary Cards Container (Pinned to full viewport right edge) -->
                     <div class="slide2-right-summary" style="position: absolute; top: 12px; right: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 8px;">
                         
                         <!-- LINE A Summary Cards -->
@@ -497,13 +499,10 @@
                         
                     </div>
                     
-                    <!-- Logo SHARP Bottom Left -->
+                    <!-- Logo SHARP Bottom Left (Pinned to full viewport bottom-left) -->
                     <div class="production-logo-container">
                         <img src="images/sharp-pe-logo.svg" alt="SHARP Logo" class="sharp-logo-image" />
                     </div>
-                    
-                    </div>
-                    <!-- End Content Wrapper -->
                 </div>
         </div>
         

@@ -209,10 +209,9 @@
     pointer-events: auto;
 }
 
-/* Other direct children positioned on top of background without overriding .production-content-wrapper */
+/* Keep direct children stacked above background without overriding absolute overlays */
 .production-line-container > :not(.production-content-wrapper) {
-    position: relative;
-    z-index: 1;
+    z-index: 10;
 }
 
 .production-line-overlay {

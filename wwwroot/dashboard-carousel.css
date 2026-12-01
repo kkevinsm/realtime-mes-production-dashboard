@@ -182,10 +182,9 @@
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: 177.78vh; /* 16/9 * 100vh */
-    height: 100vh;
-    max-width: 100vw;
-    max-height: 56.25vw; /* 9/16 * 100vw */
+    width: min(100%, 177.78vh); /* Exact 16:9 box inside container */
+    aspect-ratio: 16 / 9;
+    max-height: 100%;
     background-image: url('images/dashboard-bg-3d.webp');
     background-size: 100% 100%;
     background-position: center center;
@@ -193,25 +192,25 @@
     z-index: 0;
 }
 
-/* Content wrapper with same aspect ratio as background */
+/* Content wrapper with exact same 16:9 aspect ratio as background */
 .production-content-wrapper {
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: 177.78vh;
-    height: 100vh;
-    max-width: 100vw;
-    max-height: 56.25vw;
+    width: min(100%, 177.78vh);
+    aspect-ratio: 16 / 9;
+    max-height: 100%;
     pointer-events: none;
+    z-index: 1;
 }
 
 .production-content-wrapper > * {
     pointer-events: auto;
 }
 
-/* All children positioned on top of background */
-.production-line-container > * {
+/* Other direct children positioned on top of background without overriding .production-content-wrapper */
+.production-line-container > :not(.production-content-wrapper) {
     position: relative;
     z-index: 1;
 }
@@ -1605,5 +1604,170 @@
         overflow-x: hidden;
         height: auto;
         min-height: 100vh;
+    }
+}
+
+/* Height-based responsive layout for Page 3 (laptops with 125%/150% display scaling) */
+@media (max-height: 900px) {
+    .summary-dashboard-container {
+        padding: 20px 36px;
+        gap: 12px;
+        justify-content: space-between;
+    }
+
+    .page3-main-grid {
+        gap: 20px;
+    }
+
+    .page3-line-section {
+        gap: 10px;
+    }
+
+    .line-section-title {
+        font-size: 1.7rem;
+    }
+
+    .line-section-model {
+        font-size: 1.05rem;
+        margin-top: 2px;
+    }
+
+    .page3-cards-row {
+        gap: 10px;
+    }
+
+    .page3-card {
+        border-radius: 15px;
+        border-width: 3px;
+    }
+
+    .page3-counter-card {
+        padding: 14px;
+    }
+
+    .page3-counter-value {
+        font-size: 4.2rem;
+        margin: 6px 0;
+    }
+
+    .page3-counter-badge {
+        font-size: 0.9rem;
+        padding: 5px 20px;
+        margin-top: 4px;
+    }
+
+    .page3-small-card {
+        padding: 12px;
+    }
+
+    .page3-card-label {
+        font-size: 0.82rem;
+        margin-bottom: 4px;
+    }
+
+    .page3-card-value {
+        font-size: 2.6rem;
+        margin: 6px 0;
+    }
+
+    .page3-card-badge {
+        font-size: 0.78rem;
+        padding: 4px 14px;
+        margin-top: 4px;
+    }
+
+    .summary-logo {
+        margin-top: 6px;
+    }
+
+    .summary-logo img {
+        width: 190px;
+    }
+
+    .theme-toggle-btn {
+        bottom: 18px;
+        right: 24px;
+        transform: scale(0.88);
+        transform-origin: bottom right;
+    }
+}
+
+@media (max-height: 780px) {
+    .summary-dashboard-container {
+        padding: 14px 28px 56px 28px;
+        gap: 8px;
+        overflow-y: auto;
+        justify-content: flex-start;
+    }
+
+    .page3-main-grid {
+        gap: 16px;
+        flex: 0 0 auto;
+    }
+
+    .page3-line-section {
+        gap: 8px;
+    }
+
+    .line-section-title {
+        font-size: 1.4rem;
+    }
+
+    .line-section-model {
+        font-size: 0.9rem;
+    }
+
+    .page3-cards-row {
+        gap: 8px;
+    }
+
+    .page3-counter-card {
+        padding: 10px;
+    }
+
+    .page3-counter-value {
+        font-size: 3.2rem;
+        margin: 4px 0;
+    }
+
+    .page3-counter-badge {
+        font-size: 0.78rem;
+        padding: 4px 16px;
+        margin-top: 2px;
+    }
+
+    .page3-small-card {
+        padding: 9px;
+    }
+
+    .page3-card-label {
+        font-size: 0.74rem;
+        margin-bottom: 2px;
+    }
+
+    .page3-card-value {
+        font-size: 2.05rem;
+        margin: 4px 0;
+    }
+
+    .page3-card-badge {
+        font-size: 0.7rem;
+        padding: 3px 12px;
+        margin-top: 2px;
+    }
+
+    .summary-logo {
+        margin-top: 4px;
+    }
+
+    .summary-logo img {
+        width: 160px;
+    }
+
+    .theme-toggle-btn {
+        bottom: 14px;
+        right: 20px;
+        transform: scale(0.8);
+        transform-origin: bottom right;
     }
 }

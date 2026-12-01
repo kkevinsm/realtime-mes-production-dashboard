@@ -553,8 +553,7 @@
 
 /* Process / Machine Stop Cards - DEFAULT 1.15x */
 .summary-card-new {
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(10px);
+    background: rgba(255, 255, 255, 0.97);
     border-radius: 13.8px; /* 12px × 1.15 */
     padding: 6.9px 11.5px; /* 6px 10px × 1.15 */
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
@@ -624,8 +623,7 @@
 
 /* Counter Card - DEFAULT 1.15x */
 .summary-card-counter {
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(10px);
+    background: rgba(255, 255, 255, 0.97);
     border-radius: 13.8px; /* 12px × 1.15 */
     padding: 13.8px; /* 12px × 1.15 */
     text-align: center;
@@ -661,8 +659,7 @@
 
 /* Target Plan Card - DEFAULT 1.15x */
 .summary-card-plan {
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(10px);
+    background: rgba(255, 255, 255, 0.97);
     border-radius: 13.8px; /* 12px × 1.15 */
     padding: 6.9px 11.5px; /* 6px 10px × 1.15 */
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
@@ -710,8 +707,7 @@
 
 /* Difference Card - DEFAULT 1.15x */
 .summary-card-difference {
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(10px);
+    background: rgba(255, 255, 255, 0.97);
     border-radius: 13.8px; /* 12px × 1.15 */
     padding: 6.9px 11.5px; /* 6px 10px × 1.15 */
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);

@@ -165,9 +165,9 @@ main {
     overflow-x: auto;
 }
 
-/* Mobile (Portrait phones, less than 576px) */
-@media (max-width: 575.98px) {
-    /* Sidebar selalu collapsed di mobile */
+/* Tablet & Small Screens (less than 768px) - align with dashboard-carousel.css */
+@media (max-width: 768px) {
+    /* Sidebar selalu collapsed di layar <= 768px */
     .nav-container {
         width: 60px !important;
     }
@@ -185,11 +185,14 @@ main {
         margin: 0 !important;
     }
     
-    /* Logo lebih kecil di mobile */
+    /* Logo lebih kecil */
     .logo-section {
         height: 60px !important;
     }
-    
+}
+
+/* Mobile (Portrait phones, less than 576px) */
+@media (max-width: 575.98px) {
     /* Content padding lebih kecil */
     .content {
         padding-left: 1rem !important;

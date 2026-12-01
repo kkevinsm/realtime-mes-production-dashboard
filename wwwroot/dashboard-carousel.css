@@ -43,6 +43,10 @@
     overflow-x: hidden;
 }
 
+.carousel-page:first-child .container-fluid {
+    padding-bottom: 100px;
+}
+
 /* Page 2: No scroll for production line view */
 .carousel-page:nth-child(2) {
     overflow: hidden;
@@ -1068,7 +1072,7 @@
 /* Special handling for full HD resolution and above - Keep exact positioning */
 @media (min-width: 1840px) {
     .production-line-container::before {
-        width: calc(100vw - 80px);
+        width: 100%;
         height: 100vh;
         top: 0;
         left: 0;
@@ -1079,7 +1083,7 @@
     }
 
     .production-content-wrapper {
-        width: calc(100vw - 80px);
+        width: 100%;
         height: 100vh;
         top: 0;
         left: 0;
@@ -1116,7 +1120,7 @@
 
 @media (max-width: 1200px) {
     .production-line-container {
-        height: 70vh;
+        height: 100vh;
     }
     
     .process-indicator {
@@ -1156,7 +1160,7 @@
     }
     
     .production-line-container {
-        height: 65vh;
+        height: 100vh;
     }
     
     .process-indicator {

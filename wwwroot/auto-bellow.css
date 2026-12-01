@@ -244,13 +244,14 @@
 @media (max-width: 992px) {
     .auto-bellow-info-card {
         left: 16px;
-        right: 16px;
-        min-width: 0;
+        right: auto;
+        min-width: 280px;
+        max-width: calc(100% - 376px);
     }
 
     .auto-bellow-right-panel {
-        right: 20px; /* sedikit lebih masuk di layar lebih kecil */
-        width: 340px;
+        right: 16px; /* sedikit lebih masuk di layar lebih kecil */
+        width: 320px;
     }
 
     .auto-bellow-page.sidebar-expanded,

@@ -44,8 +44,8 @@
                         <div class="d-flex align-items-center justify-content-between">
                             <div class="d-flex align-items-center">
                                 <p class="mb-0 me-3"><strong>Tanggal:</strong> @targetDate.ToString("dddd, dd/MM/yyyy", System.Globalization.CultureInfo.GetCultureInfo("id-ID"))</p>
-                                <strong class="me-2">Shift:</strong>
-                                <select class="form-select form-select-sm" @bind="selectedShift" @bind:event="onchange" style="width: 120px;">
+                                <label for="detailShiftSelect" class="fw-bold me-2 mb-0">Shift:</label>
+                                <select id="detailShiftSelect" name="detailShift" class="form-select form-select-sm" @bind="selectedShift" @bind:event="onchange" style="width: 120px;">
                                     <option value="1">1</option>
                                     <option value="2">2</option>
                                     <option value="3">3</option>

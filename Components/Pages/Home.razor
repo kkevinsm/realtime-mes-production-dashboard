@@ -70,7 +70,7 @@
                 
                 <!-- Dropdown Line Selector -->
                 <div class="mt-1">
-                    <select class="form-select form-select-sm py-1" @onchange="OnLineChanged" style="font-size: 0.85rem;">
+                    <select name="lineSelector" aria-label="Select Production Line" class="form-select form-select-sm py-1 w-100" @onchange="OnLineChanged" style="font-size: 0.85rem;">
                         <option value="A" selected="@(selectedLine == "A")">Line A</option>
                         <option value="B" selected="@(selectedLine == "B")">Line B</option>
                     </select>

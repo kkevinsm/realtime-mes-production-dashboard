@@ -101,9 +101,9 @@
     <div class="card shadow-sm mb-2 border-0 bg-light">
         <div class="card-body py-2">
             <div class="row g-2 align-items-end">
-                <div class="col-md-1 ms-3 me-5">
-                    <label class="form-label fw-bold">Line:</label>
-                    <select class="form-select" @onchange="OnLineChanged">
+                <div class="col-md-2 ms-3">
+                    <label for="tableLineSelect" class="form-label fw-bold">Line:</label>
+                    <select id="tableLineSelect" name="tableLine" class="form-select w-100" @onchange="OnLineChanged">
                         <option value="Line A" selected="@(selectedLine == "Line A")">Line A</option>
                         <option value="Line B" selected="@(selectedLine == "Line B")">Line B</option>
                     </select>
@@ -117,8 +117,8 @@
                     <input type="date" class="form-control" @bind:get="endDate" @bind:set="value => { endDate = value; ApplyFilter(); }" max="@DateTime.Now.ToString("yyyy-MM-dd")" />
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label fw-bold">Show:</label>
-                    <select class="form-select" @onchange="ChangePageSize">
+                    <label for="tablePageSize" class="form-label fw-bold">Show:</label>
+                    <select id="tablePageSize" name="tablePageSize" class="form-select w-100" @onchange="ChangePageSize">
                         <option value="7">7 Days</option>
                         <option value="14">14 Days</option>
                         <option value="30">30 Days</option>
